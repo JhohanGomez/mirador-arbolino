@@ -943,6 +943,19 @@
       @media (max-width: 420px) {
         .phone-fields { grid-template-columns: minmax(0, 90px) minmax(0, 1fr); }
       }
+      #test-booking-result {
+        margin-top: 20px;
+        border: 1px solid #bdc5b4;
+        background: #e6edda;
+        padding: 18px;
+        color: var(--green);
+        font-size: 13px;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+      }
+      #test-booking-result h3 { font-family: "DM Sans", sans-serif; font-size: 19px; margin: 0 0 10px; }
+      #test-booking-result p { margin: 5px 0; }
+      #test-booking-result[hidden] { display: none; }
       .booking-form .button {
         width: 100%;
         margin-top: 22px;
@@ -2729,6 +2742,7 @@
             </fieldset>
             <label class="consent"><input type="checkbox" id="accept-booking-policy" name="acceptBookingPolicy" required /><span>He leído y acepto las <a href="#politicas">políticas de reserva, cancelación y devolución</a> previstas para la apertura.</span></label>
             <label class="consent"><input type="checkbox" id="accept-data-policy" name="acceptDataPolicy" required /><span>Autorizo el <a href="#tratamiento-datos">tratamiento de mis datos personales</a> para gestionar mi solicitud de reserva y elaborar estadísticas anonimizadas para mejorar el servicio de Mirador Arbolino.</span></label>
+            <p class="form-note" style="margin-top:16px">Entorno de pruebas · No se realizará ningún cobro ni se bloquearán fechas reales. <a href="/admin/" target="_blank" rel="noopener" style="text-decoration:underline">Inicia sesión como administrador</a> y utiliza datos ficticios (correo @example.invalid).</p>
             <button class="button" type="submit">
               Reservar
               <svg
@@ -2746,6 +2760,7 @@
               role="status"
               aria-live="polite"
             ></p>
+            <section id="test-booking-result" hidden tabindex="-1" aria-label="Resultado de la reserva de prueba"></section>
           </form>
         </div>
       </section>
@@ -3322,130 +3337,87 @@
         }
         return { weekdays, weekends, total: weekdays * weekday + weekends * weekend };
       }
+      let bookingRequest = null;
+      let bookingSubmitting = false;
+      let confirmationTimer;
+      const previewOrigin = "https://feature-reservas-politicas-p.mirador-arbolino.pages.dev";
       bookingForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (arrival.value < dateISO(new Date())) {
-          arrival.setCustomValidity("Elige una fecha de hoy o posterior.");
-          arrival.reportValidity();
-          return;
-        }
-        arrival.setCustomValidity("");
-        if (departure.value <= arrival.value) {
-          departure.setCustomValidity(
-            "La salida debe ser posterior a la llegada.",
-          );
-          departure.reportValidity();
-          return;
-        }
-        const validName = validateName();
-        const validEmail = validateEmail();
-        const validPhone = validatePhone();
-        if (!validName || !validEmail || !validPhone || !bookingForm.reportValidity()) {
-          bookingForm.reportValidity();
-          return;
-        }
-
-        const idsAlojamiento = {
-          treehouse: 1,
-          cabin: 2,
-        };
-
-        const alojamientoId = idsAlojamiento[accommodation.value];
-        const fechaEntrada = arrival.value;
-        const fechaSalida = departure.value;
+        if (bookingSubmitting) return;
         const feedback = document.querySelector("#booking-feedback");
-
-        if (!alojamientoId) {
-          feedback.textContent = "Selecciona un alojamiento válido.";
+        if (location.origin !== previewOrigin) {
+          feedback.textContent = "Abre el enlace oficial de Preview para realizar la prueba.";
           return;
         }
-
-        const boton = bookingForm.querySelector('button[type="submit"]');
-        boton.disabled = true;
-        feedback.textContent = "Comprobando disponibilidad...";
-
-        try {
-          const parametros = new URLSearchParams({
-            alojamiento_id: String(alojamientoId),
-            entrada: fechaEntrada,
-            salida: fechaSalida,
-          });
-
-          const respuesta = await fetch(`/api/validar-fechas?${parametros}`, {
-            cache: "no-store",
-          });
-
-          if (!respuesta.ok) {
-            throw new Error("No se pudo verificar la disponibilidad");
-          }
-
-          const resultado = await respuesta.json();
-
-          if (!resultado.disponible) {
-            feedback.textContent =
-              "Las fechas seleccionadas incluyen noches ocupadas. Elige otras fechas.";
-            return;
-          }
-
-          if (
-            accommodation.value !==
-              (alojamientoId === 1 ? "treehouse" : "cabin") ||
-            arrival.value !== fechaEntrada ||
-            departure.value !== fechaSalida
-          ) {
-            feedback.textContent =
-              "Las fechas cambiaron durante la consulta. Inténtalo nuevamente.";
-            return;
-          }
-        } catch (error) {
-          console.error(error);
-          feedback.textContent =
-            "No pudimos comprobar la disponibilidad. Inténtalo nuevamente.";
-          return;
-        } finally {
-          boton.disabled = false;
-        }
-
         if (!validateName() || !validateEmail() || !validatePhone() || !bookingForm.reportValidity()) {
-          feedback.textContent = "Revisa tus datos y acepta las condiciones antes de continuar.";
-          bookingForm.reportValidity();
-          return;
+          bookingForm.reportValidity(); return;
         }
-        const name = document.querySelector("#guest-name").value.trim();
-        if (!name) {
-          document.querySelector("#guest-name").focus();
-          return;
+        const alojamiento = {treehouse:1,cabin:2}[accommodation.value];
+        const entrada=arrival.value, salida=departure.value;
+        const start=Date.parse(entrada), end=Date.parse(salida);
+        const nights=(end-start)/86400000;
+        const option=accommodation.selectedOptions[0];
+        const weekday=Number(option?.dataset.precioEntreSemana),weekend=Number(option?.dataset.precio);
+        if (!alojamiento || !Number.isInteger(nights) || nights<1 || nights>30 ||
+            !Number.isFinite(weekday) || weekday<=0 || !Number.isFinite(weekend) || weekend<=0) {
+          feedback.textContent="Selecciona un alojamiento y una estancia de 1 a 30 noches."; return;
         }
-        const lines = [
-          "Hola, me gustaría solicitar una futura reserva en Mirador Arbolino.",
-          "Alojamiento: " +
-            (accommodation.value === "cabin" ? "La Cabaña" : "Casa del Árbol"),
-          "Llegada: " + formatDate(arrival.value),
-          "Salida: " + formatDate(departure.value),
-          "Huéspedes: " + guestCount.value,
-          "Modalidad de pago preferida: " + bookingForm.querySelector('input[name="payment-percent"]:checked').value + "%",
-          "He leído las políticas previstas de reserva y cancelación.",
-          "Nombre: " + name,
-          "Correo: " + document.querySelector("#guest-email").value.trim(),
-          "Teléfono: " + guestPhoneCode.value + phoneDigits(),
-          "Autorizo el tratamiento de mis datos para gestionar la solicitud y elaborar estadísticas anonimizadas.",
-        ];
-        lines.push(
-          "Entiendo que esta solicitud no constituye una reserva confirmada.",
-        );
-        const link = document.createElement("a");
-        link.href =
-          "https://wa.me/573204988059?text=" +
-          encodeURIComponent(lines.join("\n"));
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "Continuar a WhatsApp";
-        link.className = "button";
-
-        feedback.replaceChildren(
-          "Fechas verificadas. La reserva todavía no está confirmada. ",
-          link,
-        );
+        const email=guestEmail.value.trim();
+        if(!/^[^\s@]+@example\.invalid$/i.test(email)) {
+          feedback.textContent="Usa un correo ficticio, por ejemplo cliente@example.invalid.";
+          guestEmail.focus(); return;
+        }
+        const [nombre,...apellido]=guestName.value.trim().split(/\s+/);
+        const payload={action:"test_booking",alojamiento,entrada,salida,huespedes:Number(guestCount.value),
+          nombre,apellido:apellido.join(" "),email,telefono:guestPhoneCode.value+phoneDigits(),
+          porcentaje:Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value),
+          total:calculateStayPrice(start,end,weekday,weekend).total,
+          acepta_politicas:document.querySelector("#accept-booking-policy").checked,
+          acepta_privacidad:document.querySelector("#accept-data-policy").checked};
+        const fingerprint=JSON.stringify(payload);
+        if(!bookingRequest || bookingRequest.fingerprint!==fingerprint) bookingRequest={fingerprint,id:crypto.randomUUID()};
+        const boton=bookingForm.querySelector('button[type="submit"]');
+        bookingSubmitting=true; boton.disabled=true;
+        feedback.textContent="Registrando reserva de prueba...";
+        const result=document.querySelector("#test-booking-result");
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),15000);
+        try {
+          const response=await fetch("/api/admin",{method:"POST",credentials:"same-origin",cache:"no-store",
+            headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,solicitud:bookingRequest.id}),signal:controller.signal});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok){
+            feedback.textContent=data.error||"No se pudo completar la prueba.";
+            if(response.status===401){
+              const link=document.createElement("a");link.href="/admin/";link.target="_blank";link.rel="noopener";link.textContent=" Iniciar sesión";
+              feedback.append(link);
+            }
+            if(data.code==="FECHAS_NO_DISPONIBLES") cargarDisponibilidad();
+            if(["RETENCION_VENCIDA","SOLICITUD_NO_ACTIVA","SOLICITUD_REUTILIZADA"].includes(data.code))bookingRequest=null;
+            return;
+          }
+          if(!data.prueba||data.estado!=="retenida"||!data.referencia||!Number.isFinite(Date.parse(data.retencion_hasta)))throw new Error("Respuesta inválida");
+          feedback.textContent="";
+          result.replaceChildren();
+          const title=document.createElement("h3");title.textContent="Reserva de prueba registrada";result.append(title);
+          const lines=[
+            ["Referencia",data.referencia],["Alojamiento",alojamiento===1?"Casa del Árbol":"La Cabaña"],
+            ["Llegada",formatDate(entrada)],["Salida",formatDate(salida)],["Huéspedes",String(payload.huespedes)],
+            ["Total",bookingMoney.format(data.total)],["A pagar (simulado)",bookingMoney.format(data.importe_anticipo)],
+            ["Saldo",bookingMoney.format(data.saldo)],["Estado","Retenida · Sin pago"]];
+          for(const [label,value] of lines){const row=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+": ";row.append(strong,document.createTextNode(value));result.append(row);}
+          const expiry=document.createElement("p");result.append(expiry);
+          const notice=document.createElement("p");notice.textContent="No es una reserva confirmada. No se realizó ningún cobro y no se afectó la disponibilidad real.";result.append(notice);
+          clearTimeout(confirmationTimer);
+          function tick(){
+            const seconds=Math.max(0,Math.ceil((Date.parse(data.retencion_hasta)-Date.now())/1000));
+            expiry.textContent=seconds?"Retención de prueba: "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"Retención de prueba vencida.";
+            if(seconds)confirmationTimer=setTimeout(tick,1000);else cargarDisponibilidad();
+          }
+          result.hidden=false;tick();result.focus();
+          cargarDisponibilidad();
+        }catch(error){feedback.textContent="No pudimos verificar la solicitud. Reintenta con los mismos datos para evitar duplicados.";}
+        finally{clearTimeout(timeout);bookingSubmitting=false;boton.disabled=accommodation.disabled;}
       });
 
       let calendarView = new Date(
@@ -3488,7 +3460,20 @@
 
           if (solicitud !== solicitudActual) return;
 
-          reservasConfirmadas = datos.reservas;
+          if (!Array.isArray(datos.reservas)) throw new Error("Disponibilidad inválida");
+          let retenciones = [];
+          if (location.origin === previewOrigin) {
+            const prueba = await fetch(`/api/admin?action=test_calendar&alojamiento_id=${id}&mes=${mes}`, {cache:"no-store",credentials:"same-origin"});
+            if (prueba.ok) {
+              const datosPrueba = await prueba.json();
+              if (!Array.isArray(datosPrueba.reservas)) throw new Error("Retenciones inválidas");
+              retenciones = datosPrueba.reservas;
+            } else if (prueba.status !== 401) {
+              throw new Error("No se pudieron consultar retenciones de prueba");
+            }
+          }
+          if (solicitud !== solicitudActual) return;
+          reservasConfirmadas = [...datos.reservas, ...retenciones];
           disponibilidadCargada = true;
         } catch (error) {
           if (solicitud !== solicitudActual) return;
@@ -3497,6 +3482,11 @@
 
         renderCalendar();
       }
+      window.addEventListener("focus", () => { if (!accommodation.disabled && !bookingSubmitting) cargarDisponibilidad(); });
+      setInterval(() => {
+        if (document.visibilityState === "visible" && !accommodation.disabled && !bookingSubmitting &&
+            reservasConfirmadas.some(r => r.retencion_hasta && Date.parse(r.retencion_hasta) <= Date.now())) cargarDisponibilidad();
+      }, 5000);
       function selectCalendarDate(value) {
         arrival.setCustomValidity("");
         departure.setCustomValidity("");
