@@ -2617,11 +2617,11 @@
               </div>
             </div>
             <fieldset class="payment-options">
-              <legend>Modalidad de pago prevista</legend>
+              <legend>Modalidad de pago</legend>
               <label class="payment-choice"><input type="radio" name="payment-percent" value="50" checked required /> Anticipo del 50 %</label>
               <label class="payment-choice"><input type="radio" name="payment-percent" value="100" required /> Pago completo</label>
               <p id="payment-estimate" role="status" aria-live="polite">Selecciona alojamiento y fechas para calcular el precio.</p>
-              <p class="form-note">Estimación informativa. Los pagos todavía no están habilitados.</p>
+              <p class="form-note">Pago en línea no habilitado en esta versión de prueba.</p>
             </fieldset>
             <label class="consent"><input type="checkbox" id="accept-booking-policy" name="acceptBookingPolicy" required /><span>He leído y acepto las <a href="#politicas">políticas de reserva, cancelación y devolución</a> previstas para la apertura.</span></label>
             <label class="consent"><input type="checkbox" id="accept-data-policy" name="acceptDataPolicy" required /><span>Autorizo el <a href="#tratamiento-datos">tratamiento de mis datos personales</a> para gestionar mi solicitud de reserva y elaborar estadísticas anonimizadas para mejorar el servicio de Mirador Arbolino.</span></label>
@@ -2636,11 +2636,6 @@
                 <path d="M5 19 19 5M5 5h14v14" />
               </svg>
             </button>
-            <p class="form-note">
-              Proyecto en construcción. Primero verificaremos las fechas; luego
-              podrás continuar a WhatsApp para solicitar una futura reserva. Las solicitudes están sujetas a
-              confirmación y no se realizan cobros.
-            </p>
             <p
               class="form-feedback"
               id="booking-feedback"
@@ -2935,6 +2930,7 @@
               const opcion = new Option(item.nombre, codigos[item.id]);
               opcion.dataset.capacidad = item.capacidad;
               opcion.dataset.precio = item.precio_noche ?? "";
+              opcion.dataset.precioEntreSemana = item.precio_noche_entre_semana ?? item.precio_noche ?? "";
               return opcion;
             });
           if (!opciones.length) {
@@ -3142,18 +3138,50 @@
         }
         document.querySelector("#stay-summary").textContent = text;
         const estimate = document.querySelector("#payment-estimate");
-        const raw = accommodation.selectedOptions[0]?.dataset.precio;
-        const price = Number(raw);
-        const nights = (Date.parse(departure.value) - Date.parse(arrival.value)) / 86400000;
+        const option = accommodation.selectedOptions[0];
+        const rawWeekend = option?.dataset.precio;
+        const rawWeekday = option?.dataset.precioEntreSemana;
+        const weekend = Number(rawWeekend);
+        const weekday = Number(rawWeekday);
         const percent = Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value);
-        if (!raw || !Number.isFinite(price) || price <= 0 || !Number.isInteger(nights) || nights < 1 || ![50,100].includes(percent)) {
-          estimate.textContent = "Selecciona alojamiento y fechas para calcular el precio.";
+        const cop = new Intl.NumberFormat("es-CO", {style:"currency",currency:"COP",maximumFractionDigits:0});
+        const start = Date.parse(arrival.value);
+        const end = Date.parse(departure.value);
+        const nights = (end - start) / 86400000;
+        if (!rawWeekend || !rawWeekday || !Number.isFinite(weekend) || weekend <= 0 ||
+            !Number.isFinite(weekday) || weekday <= 0 || ![50,100].includes(percent)) {
+          estimate.textContent = "Selecciona un alojamiento para consultar sus tarifas.";
           return;
         }
-        const cop = new Intl.NumberFormat("es-CO", {style:"currency",currency:"COP",maximumFractionDigits:2});
-        const total = price * nights;
-        const initial = total * percent / 100;
-        estimate.textContent = "Total: " + cop.format(total) + " · Abono: " + cop.format(initial) + " · Saldo: " + cop.format(total-initial);
+        if (!Number.isInteger(nights) || nights < 1) {
+          estimate.textContent = weekday === weekend
+            ? cop.format(weekday) + " por noche. Selecciona tus fechas."
+            : "Domingo a jueves: " + cop.format(weekday) + " · Viernes y sábado: " + cop.format(weekend) + " por noche.";
+          return;
+        }
+        const quote = calculateStayPrice(start, end, weekday, weekend);
+        const initial = quote.total * percent / 100;
+        estimate.replaceChildren();
+        const lines = [];
+        if (quote.weekdays) lines.push(quote.weekdays + " × " + cop.format(weekday) + " (domingo a jueves)");
+        if (quote.weekends) lines.push(quote.weekends + " × " + cop.format(weekend) + " (viernes y sábado)");
+        if (weekday === weekend) lines.splice(0, lines.length, nights + " × " + cop.format(weekday));
+        lines.push("Total: " + cop.format(quote.total), "A pagar: " + cop.format(initial), "Saldo: " + cop.format(quote.total - initial));
+        lines.forEach(line => {
+          const row = document.createElement("span");
+          row.style.display = "block";
+          row.textContent = line;
+          estimate.appendChild(row);
+        });
+      }
+      function calculateStayPrice(start, end, weekday, weekend) {
+        let weekdays = 0, weekends = 0;
+        for (let day = start; day < end; day += 86400000) {
+          const dow = new Date(day).getUTCDay();
+          if (dow === 5 || dow === 6) weekends++;
+          else weekdays++;
+        }
+        return { weekdays, weekends, total: weekdays * weekday + weekends * weekend };
       }
       bookingForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -3264,7 +3292,7 @@
           "Autorizo el tratamiento de mis datos para gestionar la solicitud y elaborar estadísticas anonimizadas.",
         ];
         lines.push(
-          "Entiendo que la apertura, disponibilidad y tarifa están pendientes de confirmación.",
+          "Entiendo que esta solicitud no constituye una reserva confirmada.",
         );
         const link = document.createElement("a");
         link.href =
