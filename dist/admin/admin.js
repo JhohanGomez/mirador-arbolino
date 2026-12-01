@@ -56,7 +56,7 @@ function renderAdminList(v,type){
           const action=el("div",null,"row-action"),stateCell=el("div");stateCell.append(el("strong",x.estado||"—"));
           if(x.cancelada_en)stateCell.append(el("small",dateDisplay(x.cancelada_en),"muted"));
           if(x.motivo_cancelacion)stateCell.append(el("small",x.motivo_cancelacion,"cancel-reason"));
-          bookingActions(action,x,()=>loadPage());
+          bookingActions(action,x,()=>load());
           return [ref,[x.nombre,x.apellido].filter(Boolean).join(" ")||"—",x.telefono,names.get(x.alojamiento_id)||x.alojamiento_id,dateDisplay(x.fecha_entrada),dateDisplay(x.fecha_salida),x.huespedes,money(x.precio_total),stateCell,action];
         }));
       }
@@ -177,7 +177,7 @@ function renderCalendarAdmin(v){
   prev.addEventListener("click",()=>shiftMonth(-1));next.addEventListener("click",()=>shiftMonth(1));today.addEventListener("click",()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));calMonth=p.year+"-"+p.month;calSelected=calMonth+"-"+p.day;render();});
   const [y,m]=calMonth.split("-").map(Number),first=new Date(Date.UTC(y,m-1,1));
   const title=el("h2",new Intl.DateTimeFormat("es-CO",{month:"long",year:"numeric",timeZone:"UTC"}).format(first));
-  const add=el("button","+ Agregar reserva","primary");add.type="button";add.addEventListener("click",()=>openBookingEditor(null,()=>render()));toolbar.append(add);
+  const add=el("button","+ Agregar reserva","primary");add.type="button";add.addEventListener("click",()=>openBookingEditor(null,()=>load()));toolbar.append(add);
   nav.append(prev,title,next,today);v.append(toolbar,nav);
   const legend=el("div",null,"cal-legend");for(const [cls,label] of [["tree","Casa del Árbol"],["cabin","La Cabaña"],["pending","Pendiente"],["held","Retención activa"]])legend.append(el("span",label,cls));v.append(legend);
   const area=el("div",null,"cal-area"),details=el("div",null,"cal-details");v.append(area,details);area.textContent="Cargando calendario...";
@@ -202,7 +202,7 @@ function renderCalendarAdmin(v){
           el("p",r.fecha_entrada+" → "+r.fecha_salida+" · "+r.huespedes+" huéspedes · "+money(r.precio_total)),
           el("span",(r.fecha_salida===date?"Salida · ":"")+(state==="retenida"?"Retención activa":state),"muted"));
         line.append(el("p",[r.nombre,r.apellido].filter(Boolean).join(" ")||"—"),el("p",r.telefono||"—","muted"));
-        if(state==="retenida")line.append(el("p","Vence: "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short",timeZone:"America/Bogota"}).format(new Date(r.retencion_hasta))+" (Colombia)","muted"));const actions=el("div",null,"booking-actions");bookingActions(actions,r,()=>render());line.append(actions);details.append(line);
+        if(state==="retenida")line.append(el("p","Vence: "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short",timeZone:"America/Bogota"}).format(new Date(r.retencion_hasta))+" (Colombia)","muted"));const actions=el("div",null,"booking-actions");bookingActions(actions,r,()=>load());line.append(actions);details.append(line);
       }
     }
     for(const d of ["L","M","X","J","V","S","D"])grid.append(el("span",d,"cal-week"));

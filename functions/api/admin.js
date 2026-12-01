@@ -86,24 +86,14 @@ async function previewBooking(request,env,body) {
 }
 async function previewCalendar(request,env,token) {
   if(!previewAllowed(request))return reply({error:"Pruebas deshabilitadas en este sitio."},403);
-  if(!await verify(env,token))return reply({error:"Inicia sesión para consultar retenciones de prueba."},401);
+  if(!await verify(env,token))return reply({error:"Inicia sesión para consultar la disponibilidad."},401);
   const params=new URL(request.url).searchParams;
   const id=Number(params.get("alojamiento_id")),mes=params.get("mes")||"";
-  if(![1,2].includes(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes))return reply({error:"Parámetros inválidos."},400);
-  const [year,month]=mes.split("-").map(Number);
-  const url=new URL("/rest/v1/reservas_prueba",env.SUPABASE_URL);
-  url.searchParams.set("select","fecha_entrada,fecha_salida,retencion_hasta");
-  url.searchParams.set("alojamiento_id","eq."+id);
-  url.searchParams.set("or","(estado.in.(confirmada,pendiente),and(estado.eq.retenida,retencion_hasta.gt."+new Date().toISOString()+"))");
-  url.searchParams.set("fecha_entrada","lt."+new Date(Date.UTC(year,month,1)).toISOString().slice(0,10));
-  url.searchParams.set("fecha_salida","gt."+mes+"-01");
-  const response=await fetch(url,{headers:authHeaders(env,token)});
-  if(!response.ok)return reply({error:"No se pudo consultar la ocupación de prueba."},502);
-  const data=await response.json();
-  if(!Array.isArray(data))return reply({error:"Respuesta inválida."},502);
-  return reply({reservas:data});
+  if(![1,2].includes(id)||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes))return reply({error:"Parámetros inválidos."},400);
+  const result=await unifiedQuery(env,token,{p_tipo:"calendario",p_buscar:"",p_mes:mes+"-01",p_estado:null,p_alojamiento:id,p_pagina:1});
+  if(result.total>result.rows.length)return reply({error:"Demasiadas reservas."},422);
+  return reply({reservas:result.rows.filter(r=>r.fecha_salida>mes+"-01"&&!(r.origen==="real"&&r.estado==="confirmada")).map(r=>({fecha_entrada:r.fecha_entrada,fecha_salida:r.fecha_salida,retencion_hasta:r.estado==="retenida"?r.retencion_hasta:null}))});
 }
-
 
 async function saveRates(request,env,body) {
   if(!previewAllowed(request))return reply({error:"Edición disponible solo en Preview."},403);
