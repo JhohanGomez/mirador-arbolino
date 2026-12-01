@@ -2615,8 +2615,7 @@
               </div>
               <div class="field">
                 <label for="guest-dob">Fecha de nacimiento *</label>
-                <input type="date" id="guest-dob" name="fechaNacimiento" autocomplete="bday" required aria-describedby="dob-note dob-error" />
-                <p id="dob-note" class="form-note">Debes tener 18 años o más para reservar.</p>
+                <input type="date" id="guest-dob" name="fechaNacimiento" autocomplete="bday" required aria-describedby="dob-error" />
                 <p id="dob-error" class="field-error" hidden aria-live="polite"></p>
               </div>
               <div class="field">
@@ -2730,6 +2729,12 @@
                     aria-describedby="phone-error" />
                 </div>
                 <p id="phone-error" class="field-error" hidden aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="invitation-code">Código de invitación</label>
+                <input type="text" id="invitation-code" name="invitationCode"
+                  placeholder="Opcional · Próximamente" maxlength="64" autocomplete="off"
+                  title="Los códigos de invitación aún no aplican descuentos." />
               </div>
             </div>
             <fieldset class="payment-options">
