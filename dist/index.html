@@ -858,13 +858,83 @@
         accent-color: var(--green);
         flex-shrink: 0;
       }
-      #payment-estimate {
-        font-size: 12px;
-        line-height: 1.7;
-        margin: 14px 0 8px;
+      .payment-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: stretch;
       }
-      .payment-options .form-note {
-        margin: 0;
+      .payment-choices {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 4px 14px 4px 0;
+      }
+      .payment-choices .payment-choice:last-child { margin-bottom: 0; }
+      #payment-estimate {
+        border-left: 1px solid #bdc5b4;
+        padding-left: 14px;
+        font-size: 13px;
+        line-height: 1.6;
+        font-variant-numeric: tabular-nums;
+        min-width: 0;
+      }
+      .payment-amount {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 2px 8px;
+        margin: 3px 0;
+      }
+      .payment-amount strong { font-weight: 500; white-space: nowrap; }
+      .payment-total {
+        border-top: 1px solid #bdc5b4;
+        margin-top: 9px;
+        padding: 9px 8px 7px;
+        background: #d7e4b4;
+        color: var(--green);
+      }
+      .payment-total strong { font-weight: 700; }
+      .booking-price {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin-top: 10px;
+        color: var(--green);
+        font-variant-numeric: tabular-nums;
+      }
+      .booking-price[hidden], .booking-price [hidden] { display: none; }
+      .booking-price-current { font-size: clamp(26px, 3vw, 42px); font-weight: 600; letter-spacing: -0.035em; }
+      .booking-price-original {
+        position: relative;
+        display: inline-block;
+        font-size: clamp(18px, 2vw, 26px);
+        font-weight: 500;
+        opacity: .46;
+        white-space: nowrap;
+      }
+      .booking-price-original::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 52%;
+        height: 1px;
+        background: currentColor;
+        transform-origin: left center;
+      }
+      .booking-price-original.draw-strike::after { animation: booking-strike .42s ease-out both; }
+      @keyframes booking-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @media (max-width: 460px) {
+        .payment-options { padding: 12px 10px; }
+        .payment-choices { padding-right: 9px; }
+        .payment-choice { font-size: 12px; gap: 6px; }
+        #payment-estimate { padding-left: 9px; font-size: 12px; }
+        .payment-total { padding: 8px 5px 6px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .booking-price-original.draw-strike::after { animation: none; }
       }
       .consent a {
         text-decoration: underline;
@@ -1547,6 +1617,16 @@
       }
       .tour-open {
         bottom: 70px;
+        background: rgba(15, 30, 23, .22);
+        backdrop-filter: blur(12px) brightness(.9);
+        -webkit-backdrop-filter: blur(12px) brightness(.9);
+        border-color: rgba(255,255,255,.55);
+        box-shadow: 0 3px 14px #0002;
+        transition: background-color .22s ease, border-color .22s ease;
+      }
+      .tour-open:hover, .tour-open:focus-visible {
+        background: rgba(15,30,23,.4);
+        border-color: rgba(255,255,255,.85);
       }
       .tour-dialog {
         border: 1px solid #ffffff40;
@@ -1826,6 +1906,19 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .22s ease;
+      }
+      .calendar-head button:not(:disabled):hover {
+        background: #d7e4b4;
+        border-color: #a6ba78;
+        transform: translateY(-1px);
+        cursor: pointer;
+      }
+      .calendar-head button:not(:disabled):active { transform: translateY(0); }
+      .calendar-head button:focus-visible { outline: 2px solid #a6ba78; outline-offset: 3px; }
+      @media (prefers-reduced-motion: reduce) {
+        .calendar-head button { transition: none; }
+        .calendar-head button:not(:disabled):hover { transform: none; }
       }
       .date-fields {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2398,6 +2491,10 @@
             <div class="booking-summary" id="stay-summary" aria-live="polite">
               Casa del Árbol
             </div>
+            <div class="booking-price" id="booking-price" aria-label="Precio total de la estancia" aria-live="polite" hidden>
+              <span class="booking-price-original" id="booking-price-original" aria-label="Precio de referencia a tarifa de fin de semana" hidden></span>
+              <strong class="booking-price-current" id="booking-price-current"></strong>
+            </div>
 
             <div
               class="features booking-features"
@@ -2618,10 +2715,17 @@
             </div>
             <fieldset class="payment-options">
               <legend>Modalidad de pago</legend>
-              <label class="payment-choice"><input type="radio" name="payment-percent" value="50" checked required /> Anticipo del 50 %</label>
-              <label class="payment-choice"><input type="radio" name="payment-percent" value="100" required /> Pago completo</label>
-              <p id="payment-estimate" role="status" aria-live="polite">Selecciona alojamiento y fechas para calcular el precio.</p>
-              <p class="form-note">Pago en línea no habilitado en esta versión de prueba.</p>
+              <div class="payment-columns">
+                <div class="payment-choices">
+                  <label class="payment-choice"><input type="radio" name="payment-percent" value="50" checked required /> Anticipo del 50 %</label>
+                  <label class="payment-choice"><input type="radio" name="payment-percent" value="100" required /> Pago completo</label>
+                </div>
+                <div id="payment-estimate" role="status" aria-live="polite">
+                  <div class="payment-amount"><span>A pagar:</span><strong id="payment-due">—</strong></div>
+                  <div class="payment-amount"><span>Saldo:</span><strong id="payment-balance">—</strong></div>
+                  <div class="payment-amount payment-total"><span>Total:</span><strong id="payment-total">—</strong></div>
+                </div>
+              </div>
             </fieldset>
             <label class="consent"><input type="checkbox" id="accept-booking-policy" name="acceptBookingPolicy" required /><span>He leído y acepto las <a href="#politicas">políticas de reserva, cancelación y devolución</a> previstas para la apertura.</span></label>
             <label class="consent"><input type="checkbox" id="accept-data-policy" name="acceptDataPolicy" required /><span>Autorizo el <a href="#tratamiento-datos">tratamiento de mis datos personales</a> para gestionar mi solicitud de reserva y elaborar estadísticas anonimizadas para mejorar el servicio de Mirador Arbolino.</span></label>
@@ -2950,6 +3054,7 @@
           accommodationError.textContent = errorMessage;
           accommodationError.hidden = false;
           retryAccommodations.hidden = false;
+          updateSummary();
         } finally {
           loadingAccommodations = false;
         }
@@ -3093,11 +3198,7 @@
         if (foto) {
           const imagen = document.querySelector("#booking-accommodation-photo");
 
-          imagen.src = foto.src;
-          imagen.alt = foto.descripcion;
-
-          document.querySelector("#booking-accommodation-caption").textContent =
-            foto.descripcion;
+          transitionBookingPhoto(imagen, foto);
 
           const etiquetas = foto.caracteristicas.map((texto) => {
             const etiqueta = document.createElement("span");
@@ -3121,58 +3222,96 @@
           year: "numeric",
         }).format(new Date(v + "T12:00:00"));
       }
-      function updateSummary() {
-        let text =
-          accommodation.value === "cabin" ? "La Cabaña" : "Casa del Árbol";
-        if (
-          arrival.value &&
-          departure.value &&
-          departure.value > arrival.value
-        ) {
-          const nights = Math.round(
-            (new Date(departure.value + "T12:00:00") -
-              new Date(arrival.value + "T12:00:00")) /
-              86400000,
-          );
-          text += " · " + nights + " " + (nights === 1 ? "noche" : "noches");
+      const bookingMoney = new Intl.NumberFormat("es-CO", {
+        style: "currency", currency: "COP", maximumFractionDigits: 0,
+      });
+      const reducedBookingMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function fadeBooking(element, delay = 0, duration = 320) {
+        if (reducedBookingMotion() || !element.animate) return;
+        element.getAnimations?.().forEach(animation => animation.cancel());
+        element.animate([{opacity: 0.18}, {opacity: 1}], {duration, delay, easing: "ease-out", fill: "backwards"});
+      }
+      function setBookingText(element, value, delay = 0) {
+        if (element.textContent.trim() === value) return false;
+        element.textContent = value;
+        fadeBooking(element, delay);
+        return true;
+      }
+      let photoRequest = 0;
+      function transitionBookingPhoto(image, photo) {
+        const requested = ++photoRequest;
+        const caption = document.querySelector("#booking-accommodation-caption");
+        if (image.getAttribute("src") === photo.src) {
+          image.alt = photo.descripcion;
+          setBookingText(caption, photo.descripcion);
+          return;
         }
-        document.querySelector("#stay-summary").textContent = text;
-        const estimate = document.querySelector("#payment-estimate");
+        const next = new Image();
+        const show = () => {
+          if (requested !== photoRequest) return;
+          image.src = photo.src;
+          image.alt = photo.descripcion;
+          fadeBooking(image, 0, 480);
+          setBookingText(caption, photo.descripcion);
+        };
+        next.onload = show;
+        next.onerror = () => { if (requested === photoRequest) console.warn("No se pudo cargar la imagen del alojamiento"); };
+        next.src = photo.src;
+      }
+      function updateSummary() {
         const option = accommodation.selectedOptions[0];
-        const rawWeekend = option?.dataset.precio;
-        const rawWeekday = option?.dataset.precioEntreSemana;
-        const weekend = Number(rawWeekend);
-        const weekday = Number(rawWeekday);
-        const percent = Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value);
-        const cop = new Intl.NumberFormat("es-CO", {style:"currency",currency:"COP",maximumFractionDigits:0});
         const start = Date.parse(arrival.value);
         const end = Date.parse(departure.value);
         const nights = (end - start) / 86400000;
-        if (!rawWeekend || !rawWeekday || !Number.isFinite(weekend) || weekend <= 0 ||
-            !Number.isFinite(weekday) || weekday <= 0 || ![50,100].includes(percent)) {
-          estimate.textContent = "Selecciona un alojamiento para consultar sus tarifas.";
-          return;
-        }
-        if (!Number.isInteger(nights) || nights < 1) {
-          estimate.textContent = weekday === weekend
-            ? cop.format(weekday) + " por noche. Selecciona tus fechas."
-            : "Lunes a jueves: " + cop.format(weekday) + " · Viernes a domingo: " + cop.format(weekend) + " por noche.";
+        const hasDates = Number.isInteger(nights) && nights > 0;
+        let text = accommodation.value === "cabin" ? "La Cabaña" : "Casa del Árbol";
+        if (hasDates) text += " · " + nights + " " + (nights === 1 ? "noche" : "noches");
+        setBookingText(document.querySelector("#stay-summary"), text);
+        const price = document.querySelector("#booking-price");
+        const original = document.querySelector("#booking-price-original");
+        const current = document.querySelector("#booking-price-current");
+        const due = document.querySelector("#payment-due");
+        const balance = document.querySelector("#payment-balance");
+        const total = document.querySelector("#payment-total");
+        const weekend = Number(option?.dataset.precio);
+        const weekday = Number(option?.dataset.precioEntreSemana);
+        const percent = Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value);
+        const valid = !accommodation.disabled && hasDates && Number.isFinite(weekend) && weekend > 0 &&
+          Number.isFinite(weekday) && weekday > 0 && [50,100].includes(percent);
+        if (!valid) {
+          price.hidden = true;
+          original.hidden = true;
+          original.textContent = "";
+          original.classList.remove("draw-strike");
+          current.textContent = "";
+          [due, balance, total].forEach(element => setBookingText(element, "—"));
           return;
         }
         const quote = calculateStayPrice(start, end, weekday, weekend);
+        const reference = nights * weekend;
         const initial = quote.total * percent / 100;
-        estimate.replaceChildren();
-        const lines = [];
-        if (quote.weekdays) lines.push(quote.weekdays + " × " + cop.format(weekday) + " (lunes a jueves)");
-        if (quote.weekends) lines.push(quote.weekends + " × " + cop.format(weekend) + " (viernes a domingo)");
-        if (weekday === weekend) lines.splice(0, lines.length, nights + " × " + cop.format(weekday));
-        lines.push("Total: " + cop.format(quote.total), "A pagar: " + cop.format(initial), "Saldo: " + cop.format(quote.total - initial));
-        lines.forEach(line => {
-          const row = document.createElement("span");
-          row.style.display = "block";
-          row.textContent = line;
-          estimate.appendChild(row);
-        });
+        price.hidden = false;
+        const discounted = reference > quote.total;
+        let draw = false;
+        if (discounted) {
+          const oldText = bookingMoney.format(reference);
+          draw = original.hidden || original.textContent !== oldText;
+          original.hidden = false;
+          if (draw) {
+            original.textContent = oldText;
+            original.classList.remove("draw-strike");
+            void original.offsetWidth;
+            original.classList.add("draw-strike");
+          }
+        } else {
+          original.hidden = true;
+          original.textContent = "";
+          original.classList.remove("draw-strike");
+        }
+        setBookingText(current, bookingMoney.format(quote.total), draw ? 170 : 0);
+        setBookingText(due, bookingMoney.format(initial));
+        setBookingText(balance, bookingMoney.format(quote.total - initial));
+        setBookingText(total, bookingMoney.format(quote.total));
       }
       function calculateStayPrice(start, end, weekday, weekend) {
         let weekdays = 0, weekends = 0;
