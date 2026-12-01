@@ -771,6 +771,66 @@
       .field textarea {
         resize: vertical;
       }
+      .phone-fields {
+        display: grid;
+        grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+        gap: 8px;
+        min-width: 0;
+      }
+      .phone-fields select {
+        padding-left: 9px;
+        padding-right: 5px;
+      }
+      .phone-fields input {
+        min-width: 0;
+      }
+      .field-error {
+        font-size: 11px;
+        line-height: 1.5;
+        margin: 0;
+      }
+      .booking .field-error {
+        color: #963f36;
+      }
+      .payment-options {
+        border: 1px solid #bdc5b4;
+        padding: 16px;
+        margin: 22px 0 0;
+        min-width: 0;
+        font-size: 14px;
+      }
+      .payment-options legend {
+        padding: 0 6px;
+        font-size: 12px;
+        color: var(--green);
+      }
+      .payment-choice {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 9px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .payment-choice input, .consent input {
+        accent-color: var(--green);
+        flex-shrink: 0;
+      }
+      #payment-estimate {
+        font-size: 12px;
+        line-height: 1.7;
+        margin: 14px 0 8px;
+      }
+      .payment-options .form-note {
+        margin: 0;
+      }
+      .consent a {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      @media (max-width: 420px) {
+        .phone-fields { grid-template-columns: minmax(0, 90px) minmax(0, 1fr); }
+      }
       .booking-form .button {
         width: 100%;
         margin-top: 22px;
@@ -2409,54 +2469,110 @@
                 </select>
               </div>
               <div class="field">
-                <label for="guest-email">Correo electrónico</label
-                ><input
-                  type="email"
-                  id="guest-email"
-                  name="email"
-                  autocomplete="email"
-                  maxlength="150"
-                  required
-                />
+                <label for="guest-email">Correo electrónico *</label>
+                <input type="email" id="guest-email" name="email"
+                  autocomplete="email" maxlength="150" required
+                  placeholder="correo@ejemplo.com"
+                  pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
+                  aria-describedby="email-error" />
+                <p id="email-error" class="field-error" hidden aria-live="polite"></p>
               </div>
               <div class="field">
-                <label for="guest-phone">Teléfono / WhatsApp</label
-                ><input
-                  type="tel"
-                  id="guest-phone"
-                  name="phone"
-                  autocomplete="tel"
-                  placeholder="Incluye el código de país"
-                  maxlength="35"
-                  required
-                />
-              </div>
-              <div class="field full">
-                <label for="guest-notes"
-                  >¿Algo que quieras contarnos? (opcional)</label
-                ><textarea
-                  id="guest-notes"
-                  name="notes"
-                  rows="3"
-                  maxlength="1000"
-                  placeholder="Una ocasión especial, preguntas o preferencias…"
-                ></textarea>
+                <label for="guest-phone">Teléfono / WhatsApp *</label>
+                <div class="phone-fields">
+                  <select id="guest-phone-code" name="phoneCode" autocomplete="tel-country-code" aria-label="Código de país" required>
+                    <option value="+57" selected>+57 · Colombia</option>
+                    <option value="+49">+49 · Alemania</option>
+                    <option value="+966">+966 · Arabia Saudita</option>
+                    <option value="+54">+54 · Argentina</option>
+                    <option value="+61">+61 · Australia</option>
+                    <option value="+43">+43 · Austria</option>
+                    <option value="+880">+880 · Bangladés</option>
+                    <option value="+32">+32 · Bélgica</option>
+                    <option value="+591">+591 · Bolivia</option>
+                    <option value="+55">+55 · Brasil</option>
+                    <option value="+359">+359 · Bulgaria</option>
+                    <option value="+1">+1 · Canadá / Estados Unidos</option>
+                    <option value="+56">+56 · Chile</option>
+                    <option value="+86">+86 · China</option>
+                    <option value="+82">+82 · Corea del Sur</option>
+                    <option value="+506">+506 · Costa Rica</option>
+                    <option value="+385">+385 · Croacia</option>
+                    <option value="+53">+53 · Cuba</option>
+                    <option value="+45">+45 · Dinamarca</option>
+                    <option value="+593">+593 · Ecuador</option>
+                    <option value="+20">+20 · Egipto</option>
+                    <option value="+503">+503 · El Salvador</option>
+                    <option value="+971">+971 · Emiratos Árabes Unidos</option>
+                    <option value="+421">+421 · Eslovaquia</option>
+                    <option value="+386">+386 · Eslovenia</option>
+                    <option value="+34">+34 · España</option>
+                    <option value="+372">+372 · Estonia</option>
+                    <option value="+63">+63 · Filipinas</option>
+                    <option value="+358">+358 · Finlandia</option>
+                    <option value="+33">+33 · Francia</option>
+                    <option value="+30">+30 · Grecia</option>
+                    <option value="+502">+502 · Guatemala</option>
+                    <option value="+504">+504 · Honduras</option>
+                    <option value="+36">+36 · Hungría</option>
+                    <option value="+91">+91 · India</option>
+                    <option value="+62">+62 · Indonesia</option>
+                    <option value="+353">+353 · Irlanda</option>
+                    <option value="+354">+354 · Islandia</option>
+                    <option value="+972">+972 · Israel</option>
+                    <option value="+39">+39 · Italia</option>
+                    <option value="+81">+81 · Japón</option>
+                    <option value="+371">+371 · Letonia</option>
+                    <option value="+370">+370 · Lituania</option>
+                    <option value="+352">+352 · Luxemburgo</option>
+                    <option value="+60">+60 · Malasia</option>
+                    <option value="+212">+212 · Marruecos</option>
+                    <option value="+52">+52 · México</option>
+                    <option value="+505">+505 · Nicaragua</option>
+                    <option value="+234">+234 · Nigeria</option>
+                    <option value="+47">+47 · Noruega</option>
+                    <option value="+64">+64 · Nueva Zelanda</option>
+                    <option value="+31">+31 · Países Bajos</option>
+                    <option value="+92">+92 · Pakistán</option>
+                    <option value="+507">+507 · Panamá</option>
+                    <option value="+595">+595 · Paraguay</option>
+                    <option value="+51">+51 · Perú</option>
+                    <option value="+48">+48 · Polonia</option>
+                    <option value="+351">+351 · Portugal</option>
+                    <option value="+1">+1 · Puerto Rico / Rep. Dominicana y otros NANP</option>
+                    <option value="+44">+44 · Reino Unido</option>
+                    <option value="+420">+420 · República Checa</option>
+                    <option value="+40">+40 · Rumanía</option>
+                    <option value="+7">+7 · Rusia / Kazajistán</option>
+                    <option value="+381">+381 · Serbia</option>
+                    <option value="+65">+65 · Singapur</option>
+                    <option value="+27">+27 · Sudáfrica</option>
+                    <option value="+46">+46 · Suecia</option>
+                    <option value="+41">+41 · Suiza</option>
+                    <option value="+66">+66 · Tailandia</option>
+                    <option value="+90">+90 · Turquía</option>
+                    <option value="+380">+380 · Ucrania</option>
+                    <option value="+598">+598 · Uruguay</option>
+                    <option value="+58">+58 · Venezuela</option>
+                    <option value="+84">+84 · Vietnam</option>
+                  </select>
+                  <input type="tel" id="guest-phone" name="phone" autocomplete="tel-national"
+                    inputmode="tel" placeholder="300 123 4567" maxlength="24" required
+                    aria-describedby="phone-error" />
+                </div>
+                <p id="phone-error" class="field-error" hidden aria-live="polite"></p>
               </div>
             </div>
-            <fieldset style="border: 1px solid currentColor; padding: 16px; margin: 20px 0;">
+            <fieldset class="payment-options">
               <legend>Modalidad de pago prevista</legend>
-              <label><input type="radio" name="payment-percent" value="50" checked /> Anticipo del 50 %</label><br />
-              <label><input type="radio" name="payment-percent" value="100" /> Pago completo</label>
+              <label class="payment-choice"><input type="radio" name="payment-percent" value="50" checked required /> Anticipo del 50 %</label>
+              <label class="payment-choice"><input type="radio" name="payment-percent" value="100" required /> Pago completo</label>
               <p id="payment-estimate" role="status" aria-live="polite">Selecciona alojamiento y fechas para calcular el precio.</p>
               <p class="form-note">Estimación informativa. Los pagos todavía no están habilitados.</p>
             </fieldset>
-            <label class="consent"><input type="checkbox" id="accept-booking-policy" required /><span>He leído y acepto las <a href="#politicas">políticas de reserva, cancelación y devolución</a> previstas para la apertura.</span></label>
-            <label class="consent"
-              ><input type="checkbox" required /><span
-                >Acepto compartir estos datos por WhatsApp para que Mirador
-                Arbolino atienda mi solicitud.</span
-              ></label
-            ><button class="button" type="submit">
+            <label class="consent"><input type="checkbox" id="accept-booking-policy" name="acceptBookingPolicy" required /><span>He leído y acepto las <a href="#politicas">políticas de reserva, cancelación y devolución</a> previstas para la apertura.</span></label>
+            <label class="consent"><input type="checkbox" id="accept-data-policy" name="acceptDataPolicy" required /><span>Autorizo el <a href="#tratamiento-datos">tratamiento de mis datos personales</a> para gestionar mi solicitud de reserva y elaborar estadísticas anonimizadas para mejorar el servicio de Mirador Arbolino.</span></label>
+            <button class="button" type="submit">
               Reservar
               <svg
                 class="arrow-icon"
@@ -2570,6 +2686,14 @@
           <details><summary>Cancelación con menos de 72 horas</summary><p>Se aplicará una penalidad del 50 % del valor total de la reserva. Si pagaste el 100 %, se devolverá el 50 % del total. Si abonaste el 50 %, no habrá devolución del anticipo ni cobro del saldo pendiente por esta cancelación.</p></details>
           <details><summary>Solicitud y método de devolución</summary><p>Solicita la cancelación por nuestro <a href="https://wa.me/573204988059">canal de WhatsApp</a>, indicando la referencia de la reserva. La devolución se tramitará al medio de pago original. El plazo dependerá del proveedor y la entidad financiera.</p></details>
           <details><summary>Derechos del consumidor</summary><p>Estas condiciones no limitan los derechos irrenunciables previstos en la legislación colombiana, incluido el retracto cuando proceda. Si Mirador Arbolino cancela la estancia sin causa atribuible al huésped, se devolverá íntegramente el dinero abonado, sin perjuicio de otros derechos aplicables.</p></details>
+        </div>
+      </section>
+      <section class="faq" id="tratamiento-datos">
+        <div><span class="eyebrow">Privacidad</span><h2>Tratamiento de<br />datos personales</h2></div>
+        <div>
+          <details open><summary>Finalidad del tratamiento</summary><p>Mirador Arbolino utiliza los datos de contacto y estancia para atender solicitudes, gestionar reservas y comunicarse con el huésped. También podrá utilizar información anonimizada para estadísticas de ocupación y mejora del servicio, sin identificar a los huéspedes. Esta autorización no incluye comunicaciones publicitarias.</p></details>
+          <details><summary>Cómo se gestionan tus datos</summary><p>Mientras el proyecto esté en preparación, al continuar a WhatsApp se compartirán los datos del formulario por ese canal para gestionar tu solicitud. Se utilizarán únicamente para las finalidades informadas y se limitará su acceso a quienes lo necesiten para prestar el servicio.</p></details>
+          <details><summary>Tus derechos y contacto</summary><p>Puedes solicitar conocer, actualizar, rectificar o suprimir tus datos, consultar la autorización o solicitar su revocación cuando corresponda, mediante nuestro <a href="https://wa.me/573204988059">canal oficial de contacto</a>. Este aviso preliminar se completará con la identificación y los datos de contacto del responsable antes de habilitar reservas y pagos en línea.</p></details>
         </div>
       </section>
     </main>
@@ -2748,6 +2872,50 @@
         }
       }
 
+      const guestEmail = document.querySelector("#guest-email");
+      const guestPhone = document.querySelector("#guest-phone");
+      const guestPhoneCode = document.querySelector("#guest-phone-code");
+      function showFieldError(input, errorId, message) {
+        input.setCustomValidity(message);
+        const error = document.getElementById(errorId);
+        error.textContent = message;
+        error.hidden = !message;
+        input.setAttribute("aria-invalid", message ? "true" : "false");
+      }
+      function validateEmail() {
+        guestEmail.setCustomValidity("");
+        const valid = guestEmail.value.trim() && !guestEmail.validity.typeMismatch &&
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.value.trim());
+        showFieldError(guestEmail, "email-error", valid ? "" : "Introduce un correo electrónico válido, por ejemplo nombre@dominio.com.");
+        return Boolean(valid);
+      }
+      function phoneDigits() {
+        return guestPhone.value.replace(/[\s().-]/g, "");
+      }
+      function validatePhone() {
+        const digits = phoneDigits();
+        const code = guestPhoneCode.value;
+        const valid = /^\d{7,14}$/.test(digits) && /^\+\d{1,3}$/.test(code) &&
+          code.length - 1 + digits.length <= 15 && (code !== "+57" || digits.length === 10);
+        showFieldError(guestPhone, "phone-error", valid ? "" :
+          (code === "+57" ? "Introduce los 10 dígitos de tu teléfono en Colombia, sin el +57." : "Introduce un número válido sin repetir el código de país."));
+        return valid;
+      }
+      guestEmail.addEventListener("blur", validateEmail);
+      guestEmail.addEventListener("invalid", validateEmail);
+      guestEmail.addEventListener("input", () => { if (!document.getElementById("email-error").hidden) validateEmail(); });
+      guestPhone.addEventListener("blur", validatePhone);
+      guestPhone.addEventListener("invalid", validatePhone);
+      guestPhone.addEventListener("input", () => { if (!document.getElementById("phone-error").hidden) validatePhone(); });
+      guestPhoneCode.addEventListener("change", () => {
+        guestPhone.placeholder = guestPhoneCode.value === "+57" ? "300 123 4567" : "Número de teléfono";
+        if (guestPhone.value || !document.getElementById("phone-error").hidden) validatePhone();
+      });
+      bookingForm.addEventListener("input", () => {
+        const feedback = document.querySelector("#booking-feedback");
+        if (feedback.querySelector("a")) feedback.textContent = "";
+      });
+
       cargarAlojamientos();
 
       function dateISO(d) {
@@ -2895,7 +3063,12 @@
           departure.reportValidity();
           return;
         }
-        if (!bookingForm.reportValidity()) return;
+        const validEmail = validateEmail();
+        const validPhone = validatePhone();
+        if (!validEmail || !validPhone || !bookingForm.reportValidity()) {
+          bookingForm.reportValidity();
+          return;
+        }
 
         const idsAlojamiento = {
           treehouse: 1,
@@ -2958,6 +3131,11 @@
           boton.disabled = false;
         }
 
+        if (!validateEmail() || !validatePhone() || !bookingForm.reportValidity()) {
+          feedback.textContent = "Revisa tus datos y acepta las condiciones antes de continuar.";
+          bookingForm.reportValidity();
+          return;
+        }
         const name = document.querySelector("#guest-name").value.trim();
         if (!name) {
           document.querySelector("#guest-name").focus();
@@ -2974,10 +3152,9 @@
           "He leído las políticas previstas de reserva y cancelación.",
           "Nombre: " + name,
           "Correo: " + document.querySelector("#guest-email").value.trim(),
-          "Teléfono: " + document.querySelector("#guest-phone").value.trim(),
+          "Teléfono: " + guestPhoneCode.value + phoneDigits(),
+          "Autorizo el tratamiento de mis datos para gestionar la solicitud y elaborar estadísticas anonimizadas.",
         ];
-        const notes = document.querySelector("#guest-notes").value.trim();
-        if (notes) lines.push("Comentarios: " + notes);
         lines.push(
           "Entiendo que la apertura, disponibilidad y tarifa están pendientes de confirmación.",
         );
