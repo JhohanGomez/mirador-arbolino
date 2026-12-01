@@ -3156,15 +3156,15 @@
         if (!Number.isInteger(nights) || nights < 1) {
           estimate.textContent = weekday === weekend
             ? cop.format(weekday) + " por noche. Selecciona tus fechas."
-            : "Domingo a jueves: " + cop.format(weekday) + " · Viernes y sábado: " + cop.format(weekend) + " por noche.";
+            : "Lunes a jueves: " + cop.format(weekday) + " · Viernes a domingo: " + cop.format(weekend) + " por noche.";
           return;
         }
         const quote = calculateStayPrice(start, end, weekday, weekend);
         const initial = quote.total * percent / 100;
         estimate.replaceChildren();
         const lines = [];
-        if (quote.weekdays) lines.push(quote.weekdays + " × " + cop.format(weekday) + " (domingo a jueves)");
-        if (quote.weekends) lines.push(quote.weekends + " × " + cop.format(weekend) + " (viernes y sábado)");
+        if (quote.weekdays) lines.push(quote.weekdays + " × " + cop.format(weekday) + " (lunes a jueves)");
+        if (quote.weekends) lines.push(quote.weekends + " × " + cop.format(weekend) + " (viernes a domingo)");
         if (weekday === weekend) lines.splice(0, lines.length, nights + " × " + cop.format(weekday));
         lines.push("Total: " + cop.format(quote.total), "A pagar: " + cop.format(initial), "Saldo: " + cop.format(quote.total - initial));
         lines.forEach(line => {
@@ -3178,7 +3178,7 @@
         let weekdays = 0, weekends = 0;
         for (let day = start; day < end; day += 86400000) {
           const dow = new Date(day).getUTCDay();
-          if (dow === 5 || dow === 6) weekends++;
+          if (dow === 5 || dow === 6 || dow === 0) weekends++;
           else weekdays++;
         }
         return { weekdays, weekends, total: weekdays * weekday + weekends * weekend };
