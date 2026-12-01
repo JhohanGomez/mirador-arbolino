@@ -3,7 +3,7 @@ const cookieName = "__Secure-arbolino-admin";
 const headers = {"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","Vary":"Cookie"};
 function reply(body,status=200,extra={}) {return Response.json(body,{status,headers:{...headers,...extra}});}
 function config(env) {
-  return Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY && env.SUPABASE_SECRET_KEY &&
+  return Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env.ARBOLINO_ADMIN_USER_ID||""));
 }
 function tokenFrom(request) {
@@ -24,10 +24,10 @@ async function verify(env,token) {
   const user=await response.json();
   return user.id===env.ARBOLINO_ADMIN_USER_ID;
 }
-async function rows(env,table,select,order) {
+async function rows(env,token,table,select,order) {
   const url=new URL("/rest/v1/"+table,env.SUPABASE_URL);
   url.searchParams.set("select",select);url.searchParams.set("order",order);url.searchParams.set("limit","100");
-  const response=await fetch(url,{headers:{apikey:env.SUPABASE_SECRET_KEY,Accept:"application/json",Prefer:"count=exact"}});
+  const response=await fetch(url,{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token,Accept:"application/json",Prefer:"count=exact"}});
   if(!response.ok) throw new Error("Database request failed");
   const data=await response.json();
   if(!Array.isArray(data)) throw new Error("Invalid database response");
@@ -58,12 +58,13 @@ export async function onRequest({request,env}) {
       return reply({ok:true},200,{"Set-Cookie":cookie(token,duration)});
     }
     if(request.method!=="GET") return reply({error:"Método no permitido."},405,{Allow:"GET, POST"});
-    if(!await verify(env,tokenFrom(request))) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});
+    const token=tokenFrom(request);
+    if(!await verify(env,token)) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});
     // Fixed table and column lists; no arbitrary queries or mutations from the browser.
     const [alojamientos,reservas,clientes]=await Promise.all([
-      rows(env,"alojamientos","id,nombre,capacidad,precio_noche,precio_noche_entre_semana","id.asc"),
-      rows(env,"reservas","id,cliente_id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,fecha_reserva","fecha_entrada.desc,id.desc"),
-      rows(env,"clientes","id,nombre,apellido,email,telefono,fecha_registro","id.desc")
+      rows(env,token,"alojamientos","id,nombre,capacidad,precio_noche,precio_noche_entre_semana","id.asc"),
+      rows(env,token,"reservas","id,cliente_id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,fecha_reserva","fecha_entrada.desc,id.desc"),
+      rows(env,token,"clientes","id,nombre,apellido,email,telefono,fecha_registro","id.desc")
     ]);
     return reply({alojamientos,reservas,clientes});
   } catch {return reply({error:"No se pudo completar la solicitud. Intenta nuevamente."},502);}
