@@ -2614,6 +2614,12 @@
                 <p id="name-error" class="field-error" hidden aria-live="polite"></p>
               </div>
               <div class="field">
+                <label for="guest-dob">Fecha de nacimiento *</label>
+                <input type="date" id="guest-dob" name="fechaNacimiento" autocomplete="bday" required aria-describedby="dob-note dob-error" />
+                <p id="dob-note" class="form-note">Debes tener 18 años o más para reservar.</p>
+                <p id="dob-error" class="field-error" hidden aria-live="polite"></p>
+              </div>
+              <div class="field">
                 <label for="guest-count">Número de huéspedes</label
                 ><select id="guest-count" name="guests">
                   <option value="1">1 huésped</option>
@@ -2858,8 +2864,8 @@
       <section class="faq" id="tratamiento-datos">
         <div><span class="eyebrow">Privacidad</span><h2>Tratamiento de<br />datos personales</h2></div>
         <div>
-          <details open><summary>Finalidad del tratamiento</summary><p>Mirador Arbolino utiliza los datos de contacto y estancia para atender solicitudes, gestionar reservas y comunicarse con el huésped. También podrá utilizar información anonimizada para estadísticas de ocupación y mejora del servicio, sin identificar a los huéspedes. Esta autorización no incluye comunicaciones publicitarias.</p></details>
-          <details><summary>Cómo se gestionan tus datos</summary><p>Mientras el proyecto esté en preparación, al continuar a WhatsApp se compartirán los datos del formulario por ese canal para gestionar tu solicitud. Se utilizarán únicamente para las finalidades informadas y se limitará su acceso a quienes lo necesiten para prestar el servicio.</p></details>
+          <details open><summary>Finalidad del tratamiento</summary><p>Mirador Arbolino utiliza los datos de contacto, fecha de nacimiento y estancia para atender solicitudes, comprobar la mayoría de edad declarada, identificar posibles registros duplicados, gestionar reservas y comunicarse con el huésped. También podrá utilizar información anonimizada para estadísticas de ocupación y mejora del servicio, sin identificar a los huéspedes. Esta autorización no incluye comunicaciones publicitarias.</p></details>
+          <details><summary>Cómo se gestionan tus datos</summary><p>En este entorno de pruebas, utiliza únicamente datos ficticios. La fecha de nacimiento se registra con acceso restringido y no se comparte por WhatsApp ni se publica en informes. Los datos se utilizarán únicamente para las finalidades informadas y se limitará su acceso a quienes lo necesiten para prestar el servicio.</p></details>
           <details><summary>Tus derechos y contacto</summary><p>Puedes solicitar conocer, actualizar, rectificar o suprimir tus datos, consultar la autorización o solicitar su revocación cuando corresponda, mediante nuestro <a href="https://wa.me/573204988059">canal oficial de contacto</a>. Este aviso preliminar se completará con la identificación y los datos de contacto del responsable antes de habilitar reservas y pagos en línea.</p></details>
         </div>
       </section>
@@ -3077,6 +3083,27 @@
       retryAccommodations.addEventListener("click", cargarAlojamientos);
 
       const guestName = document.querySelector("#guest-name");
+      const guestDob = document.querySelector("#guest-dob");
+      function adultBirthDate(value) {
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const d=new Date(value+"T00:00:00Z");
+  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)return false;
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
+  const cutoff=years=>{
+    const year=Number(parts.year)-years,month=Number(parts.month),day=Math.min(Number(parts.day),new Date(Date.UTC(year,month,0)).getUTCDate());
+    return String(year).padStart(4,"0")+"-"+parts.month+"-"+String(day).padStart(2,"0");
+  };
+  return value>=cutoff(120)&&value<=cutoff(18);
+}
+      function validateDob() {
+        const valid = adultBirthDate(guestDob.value);
+        showFieldError(guestDob,"dob-error",valid?"":"Introduce una fecha de nacimiento válida. Debes tener al menos 18 años.");
+        return valid;
+      }
+      guestDob.addEventListener("change",validateDob);
+      guestDob.addEventListener("blur",()=>{if(guestDob.value)validateDob();});
+      guestDob.addEventListener("invalid",validateDob);
+      guestDob.addEventListener("input",()=>{if(!document.getElementById("dob-error").hidden)validateDob();});
       const guestEmail = document.querySelector("#guest-email");
       const guestPhone = document.querySelector("#guest-phone");
       const guestPhoneCode = document.querySelector("#guest-phone-code");
@@ -3349,7 +3376,7 @@
           feedback.textContent = "Abre el enlace oficial de Preview para realizar la prueba.";
           return;
         }
-        if (!validateName() || !validateEmail() || !validatePhone() || !bookingForm.reportValidity()) {
+        if (!validateName() || !validateDob() || !validateEmail() || !validatePhone() || !bookingForm.reportValidity()) {
           bookingForm.reportValidity(); return;
         }
         const alojamiento = {treehouse:1,cabin:2}[accommodation.value];
@@ -3369,7 +3396,7 @@
         }
         const [nombre,...apellido]=guestName.value.trim().split(/\s+/);
         const payload={action:"test_booking",alojamiento,entrada,salida,huespedes:Number(guestCount.value),
-          nombre,apellido:apellido.join(" "),email,telefono:guestPhoneCode.value+phoneDigits(),
+          nombre,apellido:apellido.join(" "),email,telefono:guestPhoneCode.value+phoneDigits(),dob:guestDob.value,
           porcentaje:Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value),
           total:calculateStayPrice(start,end,weekday,weekend).total,
           acepta_politicas:document.querySelector("#accept-booking-policy").checked,
@@ -3401,7 +3428,7 @@
           result.replaceChildren();
           const title=document.createElement("h3");title.textContent="Reserva de prueba registrada";result.append(title);
           const lines=[
-            ["Referencia",data.referencia],["Alojamiento",alojamiento===1?"Casa del Árbol":"La Cabaña"],
+            ["Referencia",data.referencia],["Client ID (prueba)",String(data.cliente_id)],["Identidad",data.identidad_revision?"Revisión de posible duplicado":"Sin revisión pendiente"],["Alojamiento",alojamiento===1?"Casa del Árbol":"La Cabaña"],
             ["Llegada",formatDate(entrada)],["Salida",formatDate(salida)],["Huéspedes",String(payload.huespedes)],
             ["Total",bookingMoney.format(data.total)],["A pagar (simulado)",bookingMoney.format(data.importe_anticipo)],
             ["Saldo",bookingMoney.format(data.saldo)],["Estado","Retenida · Sin pago"]];

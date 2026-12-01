@@ -42,11 +42,23 @@ function validDate(v) {
   const d=new Date(v+"T00:00:00Z");
   return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;
 }
+function adultBirthDate(value) {
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const d=new Date(value+"T00:00:00Z");
+  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)return false;
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
+  const cutoff=years=>{
+    const year=Number(parts.year)-years,month=Number(parts.month),day=Math.min(Number(parts.day),new Date(Date.UTC(year,month,0)).getUTCDate());
+    return String(year).padStart(4,"0")+"-"+parts.month+"-"+String(day).padStart(2,"0");
+  };
+  return value>=cutoff(120)&&value<=cutoff(18);
+}
 async function previewBooking(request,env,body) {
   if(!previewAllowed(request))return reply({error:"Pruebas deshabilitadas en este sitio."},403);
   const token=tokenFrom(request);
   if(!await verify(env,token))return reply({error:"Inicia sesión en el panel administrativo para realizar una prueba."},401);
-  const {solicitud,alojamiento,entrada,salida,huespedes,nombre,apellido,email,telefono,porcentaje,total,acepta_politicas,acepta_privacidad}=body;
+  const {solicitud,alojamiento,entrada,salida,huespedes,nombre,apellido,email,telefono,dob,porcentaje,total,acepta_politicas,acepta_privacidad}=body;
+  if(!adultBirthDate(dob))return reply({error:"Debes tener al menos 18 años e introducir una fecha de nacimiento válida."},400);
   if(typeof solicitud!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitud)||
     !Number.isSafeInteger(alojamiento)||![1,2].includes(alojamiento)||!validDate(entrada)||!validDate(salida)||salida<=entrada||
     !Number.isSafeInteger(huespedes)||huespedes<1||![50,100].includes(porcentaje)||!Number.isFinite(total)||total<=0||
@@ -54,22 +66,23 @@ async function previewBooking(request,env,body) {
     typeof email!=="string"||email.length>150||!/^[^\s@]+@example\.invalid$/i.test(email)||
     typeof telefono!=="string"||!/^\+[1-9]\d{7,14}$/.test(telefono)||acepta_politicas!==true||acepta_privacidad!==true)
       return reply({error:"Revisa los datos de prueba. Utiliza un correo terminado en @example.invalid y acepta las condiciones."},400);
-  const response=await fetch(new URL("/rest/v1/rpc/arbolino_crear_reserva_prueba",env.SUPABASE_URL),{
+  const response=await fetch(new URL("/rest/v1/rpc/arbolino_crear_reserva_prueba_v2",env.SUPABASE_URL),{
     method:"POST",headers:authHeaders(env,token),body:JSON.stringify({
       p_solicitud:solicitud,p_alojamiento:alojamiento,p_entrada:entrada,p_salida:salida,p_huespedes:huespedes,
       p_nombre:nombre,p_apellido:apellido,p_email:email,p_telefono:telefono,p_porcentaje:porcentaje,p_total_esperado:total,
       p_acepta_politicas:true,p_acepta_privacidad:true,p_version_politicas:"reserva-preview-2026-12-01",
-      p_version_privacidad:"privacidad-preview-2026-12-01"})});
+      p_version_privacidad:"privacidad-preview-2026-12-01-dob",p_dob:dob})});
   const data=await response.json().catch(()=>null);
   if(!response.ok){
     if(data?.code==="23P01")return reply({error:"Las fechas ya están ocupadas o retenidas.",code:"FECHAS_NO_DISPONIBLES"},409);
     if(data?.message==="TARIFA_ACTUALIZADA")return reply({error:"La tarifa cambió. Actualiza la página y revisa el nuevo total.",code:"TARIFA_ACTUALIZADA"},409);
     if(["RETENCION_VENCIDA","SOLICITUD_NO_ACTIVA","SOLICITUD_REUTILIZADA"].includes(data?.message))return reply({error:"La solicitud anterior ya no es válida. Selecciona nuevamente las fechas.",code:data.message},409);
+    if(data?.message==="EDAD_INVALIDA")return reply({error:"Debes tener al menos 18 años."},400);
     if(data?.code==="22023")return reply({error:"Revisa las fechas, capacidad, datos ficticios y aceptación de las políticas."},400);
     return reply({error:"No se pudo registrar la prueba. Reintenta con los mismos datos."},502);
   }
-  if(!data||typeof data.referencia!=="string"||data.estado!=="retenida"||!data.retencion_hasta||!Number.isFinite(Number(data.total))||!Number.isFinite(Number(data.importe_anticipo))||!Number.isFinite(Number(data.saldo)))return reply({error:"No se pudo verificar el resultado. Reintenta con los mismos datos."},502);
-  return reply({prueba:true,referencia:data.referencia,estado:data.estado,total:Number(data.total),importe_anticipo:Number(data.importe_anticipo),saldo:Number(data.saldo),retencion_hasta:data.retencion_hasta},201);
+  if(!data||typeof data.referencia!=="string"||data.estado!=="retenida"||!Number.isSafeInteger(data.cliente_id)||typeof data.identidad_revision!=="boolean"||!data.retencion_hasta||!Number.isFinite(Number(data.total))||!Number.isFinite(Number(data.importe_anticipo))||!Number.isFinite(Number(data.saldo)))return reply({error:"No se pudo verificar el resultado. Reintenta con los mismos datos."},502);
+  return reply({prueba:true,referencia:data.referencia,estado:data.estado,cliente_id:data.cliente_id,identidad_revision:data.identidad_revision,total:Number(data.total),importe_anticipo:Number(data.importe_anticipo),saldo:Number(data.saldo),retencion_hasta:data.retencion_hasta},201);
 }
 async function previewCalendar(request,env,token) {
   if(!previewAllowed(request))return reply({error:"Pruebas deshabilitadas en este sitio."},403);
