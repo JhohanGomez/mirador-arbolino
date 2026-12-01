@@ -1,4 +1,4 @@
-// Arbolino back office: read-only MVP. No public sign-up, no service key in the browser.
+// Arbolino back office: scoped admin access. No public sign-up, no service key in the browser.
 const cookieName = "__Secure-arbolino-admin";
 const headers = {"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","Vary":"Cookie"};
 function reply(body,status=200,extra={}) {return Response.json(body,{status,headers:{...headers,...extra}});}
@@ -105,6 +105,53 @@ async function previewCalendar(request,env,token) {
   return reply({reservas:data});
 }
 
+
+async function saveRates(request,env,body) {
+  if(!previewAllowed(request))return reply({error:"Edición disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {id,weekday,weekend,expectedWeekday,expectedWeekend}=body;
+  const price=v=>Number.isSafeInteger(v)&&v>=1&&v<=1000000000;
+  if(![1,2].includes(id)||!price(weekday)||!price(weekend)||!(expectedWeekday===null||price(expectedWeekday))||!price(expectedWeekend))return reply({error:"Introduce tarifas enteras positivas en COP."},400);
+  const url=new URL("/rest/v1/alojamientos",env.SUPABASE_URL);
+  url.searchParams.set("id","eq."+id);
+  url.searchParams.set("precio_noche","eq."+expectedWeekend);
+  url.searchParams.set("precio_noche_entre_semana",expectedWeekday===null?"is.null":"eq."+expectedWeekday);
+  url.searchParams.set("select","id,nombre,capacidad,precio_noche,precio_noche_entre_semana");
+  const res=await fetch(url,{method:"PATCH",headers:{...authHeaders(env,token),Prefer:"return=representation"},body:JSON.stringify({precio_noche:weekend,precio_noche_entre_semana:weekday})});
+  if(!res.ok)return reply({error:"No se pudieron guardar las tarifas."},502);
+  const updated=await res.json();
+  if(!Array.isArray(updated)||updated.length!==1)return reply({error:"Las tarifas cambiaron desde la última consulta. Actualiza el panel antes de guardar."},409);
+  return reply({alojamiento:updated[0]});
+}
+async function adminCalendar(request,env,token) {
+  if(!previewAllowed(request))return reply({error:"Calendario disponible solo en Preview."},403);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const params=new URL(request.url).searchParams;
+  const mes=params.get("mes")||"",mode=params.get("modo")||"real",filter=params.get("alojamiento")||"all";
+  if(!/^(20\d{2})-(0[1-9]|1[0-2])$/.test(mes)||!["real","prueba"].includes(mode)||!["all","1","2"].includes(filter))return reply({error:"Parámetros inválidos."},400);
+  const [year,month]=mes.split("-").map(Number);
+  const end=new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
+  const url=new URL("/rest/v1/"+(mode==="prueba"?"reservas_prueba":"reservas"),env.SUPABASE_URL);
+  url.searchParams.set("select","id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,retencion_hasta");
+  url.searchParams.set("fecha_entrada","lt."+end);
+  url.searchParams.set("fecha_salida","gt."+mes+"-01");
+  url.searchParams.set("order","id.asc");
+  if(filter!=="all")url.searchParams.set("alojamiento_id","eq."+filter);
+  const result=[];
+  // Bound data volume; refuse to display a partially loaded calendar.
+  for(let offset=0;offset<2000;offset+=200){
+    url.searchParams.set("limit","200");url.searchParams.set("offset",String(offset));
+    const res=await fetch(url,{headers:authHeaders(env,token)});
+    if(!res.ok)return reply({error:"No se pudo consultar el calendario."},502);
+    const page=await res.json();
+    if(!Array.isArray(page))return reply({error:"Respuesta inválida."},502);
+    result.push(...page);
+    if(page.length<200)return reply({reservas:result,modo:mode,mes});
+  }
+  return reply({error:"Demasiadas reservas para un mes. Filtra por alojamiento."},422);
+}
+
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -114,6 +161,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="save_rates") return await saveRates(request,env,body);
       if(body?.action==="test_booking") return await previewBooking(request,env,body);
       if(body?.action==="logout") {
         const token=tokenFrom(request);
@@ -131,6 +179,7 @@ export async function onRequest({request,env}) {
     }
     if(request.method!=="GET") return reply({error:"Método no permitido."},405,{Allow:"GET, POST"});
     const token=tokenFrom(request);
+    if(new URL(request.url).searchParams.get("action")==="admin_calendar") return await adminCalendar(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="test_calendar") return await previewCalendar(request,env,token);
     if(!await verify(env,token)) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});
     // Fixed table and column lists; no arbitrary queries or mutations from the browser.
