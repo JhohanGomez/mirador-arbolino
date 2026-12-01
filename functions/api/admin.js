@@ -94,8 +94,7 @@ async function previewCalendar(request,env,token) {
   const url=new URL("/rest/v1/reservas_prueba",env.SUPABASE_URL);
   url.searchParams.set("select","fecha_entrada,fecha_salida,retencion_hasta");
   url.searchParams.set("alojamiento_id","eq."+id);
-  url.searchParams.set("estado","eq.retenida");
-  url.searchParams.set("retencion_hasta","gt."+new Date().toISOString());
+  url.searchParams.set("or","(estado.in.(confirmada,pendiente),and(estado.eq.retenida,retencion_hasta.gt."+new Date().toISOString()+"))");
   url.searchParams.set("fecha_entrada","lt."+new Date(Date.UTC(year,month,1)).toISOString().slice(0,10));
   url.searchParams.set("fecha_salida","gt."+mes+"-01");
   const response=await fetch(url,{headers:authHeaders(env,token)});
@@ -124,50 +123,60 @@ async function saveRates(request,env,body) {
   if(!Array.isArray(updated)||updated.length!==1)return reply({error:"Las tarifas cambiaron desde la última consulta. Actualiza el panel antes de guardar."},409);
   return reply({alojamiento:updated[0]});
 }
+
+async function unifiedQuery(env,token,params){
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_unificado",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify(params)});
+  if(!res.ok)throw Error("Database request failed");
+  const result=await res.json();
+  if(!result||!Array.isArray(result.rows)||!Number.isSafeInteger(result.total)||result.total<0)throw Error("Invalid database response");
+  return result;
+}
 async function adminCalendar(request,env,token) {
   if(!previewAllowed(request))return reply({error:"Calendario disponible solo en Preview."},403);
   if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
   const params=new URL(request.url).searchParams;
-  const mes=params.get("mes")||"",mode=params.get("modo")||"real",filter=params.get("alojamiento")||"all";
-  if(!/^(20\d{2})-(0[1-9]|1[0-2])$/.test(mes)||!["real","prueba"].includes(mode)||!["all","1","2"].includes(filter))return reply({error:"Parámetros inválidos."},400);
-  const [year,month]=mes.split("-").map(Number);
-  const end=new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
-  const url=new URL("/rest/v1/"+(mode==="prueba"?"reservas_prueba":"reservas"),env.SUPABASE_URL);
-  url.searchParams.set("select","id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,retencion_hasta");
-  url.searchParams.set("fecha_entrada","lt."+end);
-  url.searchParams.set("fecha_salida","gte."+mes+"-01");
-  url.searchParams.set("order","id.asc");
-  if(filter!=="all")url.searchParams.set("alojamiento_id","eq."+filter);
-  const result=[];
-  // Bound data volume; refuse to display a partially loaded calendar.
-  for(let offset=0;offset<2000;offset+=200){
-    url.searchParams.set("limit","200");url.searchParams.set("offset",String(offset));
-    const res=await fetch(url,{headers:authHeaders(env,token)});
-    if(!res.ok)return reply({error:"No se pudo consultar el calendario."},502);
-    const page=await res.json();
-    if(!Array.isArray(page))return reply({error:"Respuesta inválida."},502);
-    result.push(...page);
-    if(page.length<200)return reply({reservas:result,modo:mode,mes});
-  }
-  return reply({error:"Demasiadas reservas para un mes. Filtra por alojamiento."},422);
+  const mes=params.get("mes")||"",filter=params.get("alojamiento")||"all";
+  if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes)||!["all","1","2"].includes(filter))return reply({error:"Parámetros inválidos."},400);
+  const result=await unifiedQuery(env,token,{p_tipo:"calendario",p_buscar:"",p_mes:mes+"-01",p_estado:null,p_alojamiento:filter==="all"?null:Number(filter),p_pagina:1});
+  if(result.total>result.rows.length)return reply({error:"Demasiadas reservas. Filtra por alojamiento."},422);
+  return reply({reservas:result.rows,mes});
 }
-
-
 async function adminListAction(request,env,body) {
   if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
   const token=tokenFrom(request);
   if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
-  const mode=body.modo,type=body.tipo,q=body.buscar,month=body.mes,state=body.estado,accommodation=body.alojamiento,page=body.pagina;
-  if(!["real","prueba"].includes(mode)||!["clientes","reservas"].includes(type)||typeof q!=="string"||q.length>120||
+  const type=body.tipo,q=body.buscar,month=body.mes,state=body.estado,accommodation=body.alojamiento,page=body.pagina;
+  if(!["clientes","reservas"].includes(type)||typeof q!=="string"||q.length>120||
      !(month===null||typeof month==="string"&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))||
      !(state===null||["pendiente","confirmada","retenida","vencida","cancelada"].includes(state))||
      !(accommodation===null||[1,2].includes(accommodation))||!Number.isSafeInteger(page)||page<1||page>100000)
     return reply({error:"Revisa los filtros de búsqueda."},400);
-  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_listar",env.SUPABASE_URL),{
-    method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_modo:mode,p_tipo:type,p_buscar:q.trim(),p_mes:month===null?null:month+"-01",p_estado:state,p_alojamiento:accommodation,p_pagina:page})});
-  if(!res.ok)return reply({error:"No se pudo consultar la lista."},502);
-  const result=await res.json();
-  if(!result||!Array.isArray(result.rows)||!Number.isSafeInteger(result.total)||result.total<0)return reply({error:"Respuesta de lista inválida."},502);
+  return reply(await unifiedQuery(env,token,{p_tipo:type,p_buscar:q.trim(),p_mes:month===null?null:month+"-01",p_estado:state,p_alojamiento:accommodation,p_pagina:page}));
+}
+async function adminSaveBooking(request,env,body){
+  if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {id,origen,solicitud,alojamiento,entrada,salida,huespedes,nombre,apellido,email,telefono,dob,estado,entrada_anterior,salida_anterior,alojamiento_anterior}=body;
+  if(!(id===null||Number.isSafeInteger(id)&&id>0)||!["real","prueba"].includes(origen)||id===null&&origen!=="prueba"||
+     typeof solicitud!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitud)||
+     ![1,2].includes(alojamiento)||!validDate(entrada)||!validDate(salida)||salida<=entrada||
+     !Number.isSafeInteger(huespedes)||huespedes<1||typeof nombre!=="string"||!nombre.trim()||nombre.length>100||
+     typeof apellido!=="string"||!apellido.trim()||apellido.length>100||typeof email!=="string"||email.length>150||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||
+     typeof telefono!=="string"||!/^\+[1-9]\d{7,14}$/.test(telefono)||!adultBirthDate(dob)||
+     id!==null&&(!["pendiente","confirmada","retenida"].includes(estado)||!validDate(entrada_anterior)||!validDate(salida_anterior)||![1,2].includes(alojamiento_anterior)))
+    return reply({error:"Revisa los datos, teléfono internacional, mayoría de edad y fechas."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_guardar",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p:{id,origen,solicitud,alojamiento,entrada,salida,huespedes,nombre,apellido,email,telefono,dob,estado,entrada_anterior,salida_anterior,alojamiento_anterior}})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok){
+    if(result?.code==="23P01")return reply({error:"Las fechas se cruzan con otra reserva de este alojamiento. Selecciona otras fechas."},409);
+    if(result?.message==="RESERVA_CAMBIO")return reply({error:"La reserva cambió. Cierra el formulario y actualiza."},409);
+    if(result?.message==="CAPACIDAD_INVALIDA")return reply({error:"El número de huéspedes supera la capacidad del alojamiento."},400);
+    if(result?.message==="EDICION_NO_HABILITADA")return reply({error:"La reserva ya no admite modificaciones."},409);
+    if(result?.code==="22023")return reply({error:"Revisa la edad, los datos y las fechas (hasta 30 noches y 365 días de anticipación)."},400);
+    return reply({error:"No se pudo guardar la reserva."},502);
+  }
+  if(!Number.isSafeInteger(result?.id))return reply({error:"No se pudo verificar el resultado. Actualiza el calendario."},502);
   return reply(result);
 }
 async function adminCancelAction(request,env,body) {
@@ -195,6 +204,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="admin_save_booking") return await adminSaveBooking(request,env,body);
       if(body?.action==="admin_list") return await adminListAction(request,env,body);
       if(body?.action==="admin_cancel") return await adminCancelAction(request,env,body);
       if(body?.action==="save_rates") return await saveRates(request,env,body);
@@ -224,6 +234,10 @@ export async function onRequest({request,env}) {
       rows(env,token,"reservas","id,cliente_id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,fecha_reserva","fecha_entrada.desc,id.desc"),
       rows(env,token,"clientes","id,nombre,apellido,email,telefono,fecha_registro","id.desc")
     ]);
+    if(previewAllowed(request)){
+      const [r,c]=await Promise.all([unifiedQuery(env,token,{p_tipo:"reservas",p_buscar:"",p_mes:null,p_estado:null,p_alojamiento:null,p_pagina:1}),unifiedQuery(env,token,{p_tipo:"clientes",p_buscar:"",p_mes:null,p_estado:null,p_alojamiento:null,p_pagina:1})]);
+      return reply({alojamientos,reservas:r,clientes:c});
+    }
     return reply({alojamientos,reservas,clientes});
   } catch {return reply({error:"No se pudo completar la solicitud. Intenta nuevamente."},502);}
 }

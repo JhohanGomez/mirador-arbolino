@@ -4,7 +4,7 @@ let data=null,tab="resumen",generation=0;
 const money=v=>v==null?"—":new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(Number(v));
 function el(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(cls)node.className=cls;return node;}
 async function request(body,query=""){const options={cache:"no-store",credentials:"same-origin"};if(body){options.method="POST";options.headers={"Content-Type":"application/json"};options.body=JSON.stringify(body)}const res=await fetch("/api/admin"+query,options);const payload=await res.json().catch(()=>({error:"No se pudo conectar con el panel."}));if(!res.ok){const e=new Error(payload.error||"Error de conexión");e.status=res.status;throw e;}return payload;}
-function loggedOut(){generation++;data=null;listFilters={reservas:defaultFilters(),clientes:defaultFilters()};$("view").replaceChildren();$("dashboard").hidden=true;$("logout").hidden=true;$("login").hidden=false;}
+function loggedOut(){generation++;document.querySelectorAll("dialog.booking-dialog").forEach(d=>d.remove());data=null;listFilters={reservas:defaultFilters(),clientes:defaultFilters()};$("view").replaceChildren();$("dashboard").hidden=true;$("logout").hidden=true;$("login").hidden=false;}
 async function load(){const current=++generation;$("refresh").disabled=true;$("status").textContent="";try{const next=await request();if(current!==generation)return;data=next;$("login").hidden=true;$("dashboard").hidden=false;$("logout").hidden=false;render();}catch(e){if(current!==generation)return;loggedOut();if(e.status!==401)$("status").textContent=e.message;}finally{$("refresh").disabled=false;}}
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;$("status").textContent="";try{await request({action:"login",email:$("email").value,password:$("password").value});$("password").value="";await load();}catch(e){$("status").textContent=e.message;}finally{$("password").value="";button.disabled=false;}});
 $("logout").addEventListener("click",async()=>{try{await request({action:"logout"});loggedOut();$("status").textContent="";}catch(e){loggedOut();$("status").textContent="No se pudo confirmar el cierre de sesión en el servidor. Inténtalo nuevamente.";}});$("refresh").addEventListener("click",load);
@@ -12,10 +12,10 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 function table(parent,columns,rows){const wrap=el("div",null,"tablewrap"),t=el("table"),head=el("thead"),tr=el("tr");columns.forEach(c=>tr.append(el("th",c)));head.append(tr);t.append(head);const body=el("tbody");if(!rows.length){const r=el("tr"),c=el("td","Sin registros");c.colSpan=columns.length;r.append(c);body.append(r);}else rows.forEach(row=>{const r=el("tr");row.forEach(v=>{const cell=el("td");if(v instanceof Node)cell.append(v);else cell.textContent=v??"—";r.append(cell);});body.append(r);});t.append(body);wrap.append(t);parent.append(wrap);}
 function countText(x){return x.total==null?String(x.rows.length)+" visibles":String(x.total);}
 function note(parent,x){parent.append(el("p","Se muestran hasta 100 registros recientes. Total: "+countText(x)+".","muted"));}
-function render(){if(!data)return;const v=$("view");v.replaceChildren();const titles={resumen:"Resumen",reservas:"Reservas",clientes:"Clientes",alojamientos:"Alojamientos y tarifas",calendario:"Calendario"};$("page-title").textContent=titles[tab];document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});const a=data.alojamientos,r=data.reservas,c=data.clientes;const names=new Map(a.rows.map(x=>[x.id,x.nombre]));const reservationRows=r.rows.map(x=>["#"+x.id,names.get(x.alojamiento_id)||x.alojamiento_id,x.fecha_entrada,x.fecha_salida,x.huespedes,money(x.precio_total),x.estado]);if(tab==="resumen"){const cards=el("div",null,"cards");[["Alojamientos",countText(a)],["Reservas",countText(r)],["Clientes",countText(c)]].forEach(([title,n])=>{const m=el("div",null,"metric");m.append(el("span",title,"muted"),el("strong",n));cards.append(m);});v.append(cards,el("h2","Reservas registradas"));table(v,["Referencia","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado"],reservationRows.slice(0,5));v.append(el("p","Los ingresos cobrados, saldos y devoluciones se incorporarán cuando exista el registro de pagos. No se estiman a partir de reservas pendientes.","muted"));}else if(tab==="reservas"||tab==="clientes"){renderAdminList(v,tab);}else if(tab==="calendario"){renderCalendarAdmin(v);}else{renderRates(v,a);}}
+function render(){if(!data)return;const v=$("view");v.replaceChildren();const titles={resumen:"Resumen",reservas:"Reservas",clientes:"Clientes",alojamientos:"Alojamientos y tarifas",calendario:"Calendario"};$("page-title").textContent=titles[tab];document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});const a=data.alojamientos,r=data.reservas,c=data.clientes;const names=new Map(a.rows.map(x=>[x.id,x.nombre]));const reservationRows=r.rows.map(x=>["#"+(x.codigo||x.id),names.get(x.alojamiento_id)||x.alojamiento_id,x.fecha_entrada,x.fecha_salida,x.huespedes,money(x.precio_total),x.estado]);if(tab==="resumen"){const cards=el("div",null,"cards");[["Alojamientos",countText(a)],["Reservas",countText(r)],["Clientes",countText(c)]].forEach(([title,n])=>{const m=el("div",null,"metric");m.append(el("span",title,"muted"),el("strong",n));cards.append(m);});v.append(cards,el("h2","Reservas registradas"));table(v,["Referencia","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado"],reservationRows.slice(0,5));v.append(el("p","Los ingresos cobrados, saldos y devoluciones se incorporarán cuando exista el registro de pagos. No se estiman a partir de reservas pendientes.","muted"));}else if(tab==="reservas"||tab==="clientes"){renderAdminList(v,tab);}else if(tab==="calendario"){renderCalendarAdmin(v);}else{renderRates(v,a);}}
 
 
-function defaultFilters(){return {modo:"real",buscar:"",mes:"",estado:"",alojamiento:"",pagina:1};}
+function defaultFilters(){return {buscar:"",mes:"",estado:"",alojamiento:"",pagina:1};}
 let listFilters={reservas:defaultFilters(),clientes:defaultFilters()};
 let listGeneration=0;
 function dateDisplay(v){if(!v)return "—";const parts=String(v).slice(0,10).split("-");return parts.length===3?parts.reverse().join("/"):v;}
@@ -23,7 +23,6 @@ function renderAdminList(v,type){
   const f=listFilters[type],form=el("form",null,"list-filters"),search=el("input"),controls=el("div",null,"filter-actions");
   function field(label,control){const l=el("label",label);l.append(control);form.append(l);return control;}
   function select(label,choices,value){const s=el("select");for(const [id,title] of choices){const o=el("option",title);o.value=id;s.append(o);}s.value=value;return field(label,s);}
-  const mode=select("Origen de datos",[["real","Registros reales"],["prueba","Registros de prueba"]],f.modo);
   search.type="search";search.maxLength=120;search.value=f.buscar;search.placeholder=type==="reservas"?"ID, referencia, nombre, teléfono o correo":"ID, nombre, teléfono o correo";search.autocomplete="off";field("Buscar",search);
   let month=null,state=null,acc=null;
   if(type==="reservas"){
@@ -35,44 +34,29 @@ function renderAdminList(v,type){
   if(type==="reservas")v.append(el("p","El filtro mensual incluye todas las estancias con al menos una noche dentro del mes. Las cancelaciones conservan el registro; no generan reembolsos automáticamente.","muted"));
   else v.append(el("p","La fecha de nacimiento está restringida al administrador. Los registros anteriores sin fecha aparecerán como —.","muted"));
   const area=el("div"),status=el("p",null,"muted");status.setAttribute("role","status");v.append(status,area);
-  function readFilters(){return {modo:mode.value,buscar:search.value.trim(),mes:month?.value||"",estado:state?.value||"",alojamiento:acc?.value||"",pagina:1};}
+  function readFilters(){return {buscar:search.value.trim(),mes:month?.value||"",estado:state?.value||"",alojamiento:acc?.value||"",pagina:1};}
   form.addEventListener("submit",e=>{e.preventDefault();if(!form.reportValidity())return;listFilters[type]=readFilters();loadPage();});
-  mode.addEventListener("change",()=>{if(!form.reportValidity())return;listFilters[type]=readFilters();loadPage();});
-  clear.addEventListener("click",()=>{listFilters[type]={...defaultFilters(),modo:mode.value};render();});
+  clear.addEventListener("click",()=>{listFilters[type]=defaultFilters();render();});
   async function loadPage(){
     const filters={...listFilters[type]},current=++listGeneration,sessionGeneration=generation;
     status.textContent="Buscando registros...";area.replaceChildren();apply.disabled=true;
     try{
-      const payload=await request({action:"admin_list",tipo:type,modo:filters.modo,buscar:filters.buscar,mes:filters.mes||null,estado:filters.estado||null,alojamiento:filters.alojamiento?Number(filters.alojamiento):null,pagina:filters.pagina});
+      const payload=await request({action:"admin_list",tipo:type,buscar:filters.buscar,mes:filters.mes||null,estado:filters.estado||null,alojamiento:filters.alojamiento?Number(filters.alojamiento):null,pagina:filters.pagina});
       if(current!==listGeneration||sessionGeneration!==generation||!area.isConnected)return;
       const total=payload.total,rows=payload.rows,pages=Math.max(1,Math.ceil(total/25));
       if(filters.pagina>pages){listFilters[type].pagina=pages;return loadPage();}
-      status.textContent=(total===0?"0 resultados":"Mostrando "+((filters.pagina-1)*25+1)+"–"+Math.min(filters.pagina*25,total)+" de "+total+" resultados")+" · "+(filters.modo==="prueba"?"Pruebas":"Reales");
+      status.textContent=(total===0?"0 resultados":"Mostrando "+((filters.pagina-1)*25+1)+"–"+Math.min(filters.pagina*25,total)+" de "+total+" resultados");
       const names=new Map(data.alojamientos.rows.map(x=>[x.id,x.nombre]));
       if(type==="clientes"){
-        table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro"],rows.map(x=>["#"+x.id,[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro)]));
+        table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro"],rows.map(x=>["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro)]));
       }else{
         table(area,["Reservation ID / referencia","Cliente","Teléfono","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado","Acciones"],rows.map(x=>{
-          const ref=el("div",null,"ref-cell");ref.append(el("strong","#"+x.id));
+          const ref=el("div",null,"ref-cell");ref.append(el("strong","#"+(x.codigo||x.id)));
           if(x.referencia){const code=el("code",x.referencia,"full-reference");ref.append(code);const copy=el("button","Copiar","small-action");copy.type="button";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(x.referencia);copy.textContent="Copiada";}catch{copy.textContent="Selecciona la referencia";}});ref.append(copy);}
           const action=el("div",null,"row-action"),stateCell=el("div");stateCell.append(el("strong",x.estado||"—"));
           if(x.cancelada_en)stateCell.append(el("small",dateDisplay(x.cancelada_en),"muted"));
           if(x.motivo_cancelacion)stateCell.append(el("small",x.motivo_cancelacion,"cancel-reason"));
-          const allowed=filters.modo==="real"?x.estado==="pendiente":["pendiente","retenida","confirmada"].includes(x.estado);
-          if(allowed){
-            const cancel=el("button","Cancelar reserva","danger-action");cancel.type="button";action.append(cancel);
-            cancel.addEventListener("click",async()=>{
-              const real=filters.modo==="real";
-              const reason=window.prompt((real?"Reserva REAL #":"Reserva de PRUEBA #")+x.id+" — Escribe el motivo de cancelación (máx. 500 caracteres).");
-              if(reason===null)return;
-              if(!reason.trim()||reason.length>500){status.textContent="Introduce un motivo de 1 a 500 caracteres.";return;}
-              if(!window.confirm(real?"¿Cancelar la reserva REAL #"+x.id+"? Confirma que verificaste que no existe un pago pendiente de devolución. Esto NO devuelve dinero ni envía correos.":"¿Cancelar la reserva de PRUEBA #"+x.id+"? Se conservará su historial."))return;
-              cancel.disabled=true;
-              try{await request({action:"admin_cancel",modo:filters.modo,id:x.id,estado:x.estado,motivo:reason.trim()});if(!area.isConnected)return;await loadPage();$("status").textContent="Reserva #"+x.id+" cancelada. El historial se conservó.";}
-              catch(e){if(!area.isConnected)return;if(e.status===401){loggedOut();$("status").textContent=e.message;}else status.textContent=e.message;}
-              finally{cancel.disabled=false;}
-            });
-          }else action.textContent=x.estado==="confirmada"&&filters.modo==="real"?"Pendiente de gestión de pagos":"—";
+          bookingActions(action,x,()=>loadPage());
           return [ref,[x.nombre,x.apellido].filter(Boolean).join(" ")||"—",x.telefono,names.get(x.alojamiento_id)||x.alojamiento_id,dateDisplay(x.fecha_entrada),dateDisplay(x.fecha_salida),x.huespedes,money(x.precio_total),stateCell,action];
         }));
       }
@@ -88,7 +72,7 @@ function renderAdminList(v,type){
 
 const calNow=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
 const calParts=Object.fromEntries(calNow.map(x=>[x.type,x.value]));
-let calMonth=calParts.year+"-"+calParts.month,calSelected=calMonth+"-"+calParts.day,calMode="real",calFilter="all",calGeneration=0;
+let calMonth=calParts.year+"-"+calParts.month,calSelected=calMonth+"-"+calParts.day,calFilter="all",calGeneration=0;
 function renderRates(v,a){
   v.append(el("p","Las tarifas se guardan en la base de datos compartida. Los cambios afectan el catálogo de reservas, incluso en Production. Las reservas existentes conservan sus importes.","notice"));
   for(const item of a.rows){
@@ -119,21 +103,86 @@ function renderRates(v,a){
 function iso(d){return d.toISOString().slice(0,10);}
 function shiftMonth(n){const [y,m]=calMonth.split("-").map(Number),d=new Date(Date.UTC(y,m-1+n,1));if(d.getUTCFullYear()<2000||d.getUTCFullYear()>2099)return;calMonth=iso(d).slice(0,7);calSelected=calMonth+"-01";render();}
 function reservationState(r){if(r.estado==="retenida"&&(!r.retencion_hasta||Date.parse(r.retencion_hasta)<=Date.now()))return "vencida";return r.estado||"sin estado";}
+
+function iconButton(kind,label,cls){
+  const b=el("button",null,cls);b.type="button";
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width","17");svg.setAttribute("height","17");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("aria-hidden","true");
+  const paths=kind==="trash"?["M4 7h16","M9 7V4h6v3","M6 7l1 14h10l1-14","M10 10v7m4-7v7"]:["M5 5h14v16H5z","M8 3v4m8-4v4M5 10h14","M9 15h6m-6 3h4"];
+  for(const d of paths){const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);svg.append(p);}b.append(svg,document.createTextNode(label));return b;
+}
+function bookingActions(parent,r,refresh){
+  const state=reservationState(r);
+  const allowed=r.origen==="real"?state==="pendiente":["pendiente","retenida","confirmada"].includes(state);
+  if(!allowed){parent.append(el("span",state==="confirmada"?"Gestión de pagos pendiente":"—","muted"));return;}
+  const edit=iconButton("edit","Editar","edit-action"),remove=iconButton("trash","Eliminar","danger-action");
+  edit.addEventListener("click",()=>openBookingEditor(r,refresh));
+  remove.addEventListener("click",async()=>{
+    if(!window.confirm("¿Estás seguro de eliminar la reserva #"+(r.codigo||r.id)+" del calendario? Se cancelará y se conservará su historial. No se realizará un reembolso."))return;
+    remove.disabled=true;
+    try{await request({action:"admin_cancel",modo:r.origen,id:r.id,estado:r.estado_original||r.estado,motivo:"Cancelación manual desde el panel"});await refresh();$("status").textContent="Reserva cancelada correctamente.";}
+    catch(e){if(e.status===401)loggedOut();$("status").textContent=e.message;}finally{remove.disabled=false;}
+  });parent.append(edit,remove);
+}
+function openBookingEditor(r,refresh){
+  if(document.querySelector("dialog.booking-dialog"))return;
+  const d=el("dialog",null,"booking-dialog"),form=el("form",null,"booking-form"),fields=el("div",null,"booking-fields"),msg=el("p",null,"rate-status");msg.setAttribute("role","status");
+  const heading=el("h2",r?"Editar reserva #"+(r.codigo||r.id):"Agregar reserva");
+  function field(label,type,value,attrs={}){
+    const l=el("label",label),i=el("input");i.type=type;i.value=value??"";i.required=true;
+    for(const [k,v] of Object.entries(attrs))i.setAttribute(k,String(v));l.append(i);fields.append(l);return i;
+  }
+  function selectField(label,values,selected){const l=el("label",label),s=el("select");for(const [v,t] of values){const o=el("option",t);o.value=String(v);s.append(o);}s.value=String(selected);l.append(s);fields.append(l);return s;}
+  const nombre=field("Nombre","text",r?.nombre,{maxlength:100,autocomplete:"given-name"}),apellido=field("Apellido","text",r?.apellido,{maxlength:100,autocomplete:"family-name"});
+  const dob=field("Fecha de nacimiento","date",r?.fecha_de_nacimiento,{autocomplete:"bday"});
+  const tel=field("Teléfono internacional","tel",r?.telefono,{placeholder:"+573001234567",maxlength:20});
+  const email=field("Correo electrónico","email",r?.email,{maxlength:150});
+  const acc=selectField("Alojamiento",data.alojamientos.rows.map(x=>[x.id,x.nombre]),r?.alojamiento_id||(calFilter==="all"?1:Number(calFilter)));
+  const selected=calSelected||calMonth+"-01",today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const arrival=r?.fecha_entrada||(selected>=today?selected:today);
+  const nextDate=new Date(arrival+"T00:00:00Z");nextDate.setUTCDate(nextDate.getUTCDate()+1);
+  const ent=field("Llegada","date",arrival),sal=field("Salida","date",r?.fecha_salida||iso(nextDate)),guests=field("Huéspedes","number",r?.huespedes||1,{min:1,step:1});
+  const total=el("p",null,"booking-estimate");
+  function estimate(){
+    const a=data.alojamientos.rows.find(x=>x.id===Number(acc.value));if(!a)return;
+    guests.max=String(a.capacidad);const start=new Date(ent.value+"T00:00:00Z"),end=new Date(sal.value+"T00:00:00Z"),n=(end-start)/86400000;
+    if(!(n>=1&&n<=30)){total.textContent="Selecciona entre 1 y 30 noches.";return;}
+    let v=0;if(r&&r.alojamiento_id===Number(acc.value)&&r.fecha_entrada===ent.value&&r.fecha_salida===sal.value&&r.precio_total!=null)v=Number(r.precio_total);
+    else for(let i=0;i<n;i++){const day=(start.getUTCDay()+i)%7;v+=Number([0,5,6].includes(day)?a.precio_noche:a.precio_noche_entre_semana??a.precio_noche);}
+    total.textContent=n+" noche"+(n!==1?"s":"")+" · Total estimado: "+money(v);
+  }
+  [acc,ent,sal].forEach(i=>i.addEventListener("change",estimate));estimate();
+  const buttons=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button",r?"Guardar cambios":"Crear reserva","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());buttons.append(close,save);
+  form.append(heading,el("p",r?"Las correcciones de datos personales se aplican al perfil del cliente y sus reservas. Cambiar alojamiento o fechas recalcula el precio.":"Reserva manual confirmada administrativamente; no implica que se haya recibido un pago.","muted"),fields,total,msg,buttons);
+  d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
+  const solicitud=crypto.randomUUID();
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();if(!form.reportValidity()||save.disabled)return;
+    const phone=tel.value.replace(/[\s().-]/g,"");
+    if(!/^\+[1-9]\d{7,14}$/.test(phone)){msg.textContent="Incluye el indicativo internacional, por ejemplo +57.";return;}
+    if(sal.value<=ent.value){msg.textContent="La salida debe ser posterior a la llegada.";return;}
+    save.disabled=true;close.disabled=true;msg.textContent="Guardando...";
+    try{
+      await request({action:"admin_save_booking",id:r?.id??null,origen:r?.origen??"prueba",solicitud,alojamiento:Number(acc.value),entrada:ent.value,salida:sal.value,huespedes:guests.valueAsNumber,nombre:nombre.value.trim(),apellido:apellido.value.trim(),email:email.value.trim(),telefono:phone,dob:dob.value,estado:r?.estado_original||r?.estado||null,entrada_anterior:r?.fecha_entrada||null,salida_anterior:r?.fecha_salida||null,alojamiento_anterior:r?.alojamiento_id||null});
+      calMonth=ent.value.slice(0,7);calSelected=ent.value;d.close();await refresh();$("status").textContent=r?"Cambios guardados.":"Reserva creada correctamente.";
+    }catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{save.disabled=close.disabled=false;}
+  });
+}
+
 function renderCalendarAdmin(v){
   const toolbar=el("div",null,"cal-toolbar");
   function selector(label,choices,value,change){const l=el("label",label),s=el("select");for(const [k,t] of choices){const o=el("option",t);o.value=k;s.append(o);}s.value=value;s.addEventListener("change",()=>change(s.value));l.append(s);toolbar.append(l);}
-  selector("Datos",[["real","Reservas reales"],["prueba","Reservas de prueba"]],calMode,x=>{calMode=x;render();});
   selector("Alojamiento",[["all","Todos"],["1","Casa del Árbol"],["2","La Cabaña"]],calFilter,x=>{calFilter=x;render();});
   const nav=el("div",null,"cal-nav"),prev=el("button","←"),next=el("button","→"),today=el("button","Hoy");
   prev.type=next.type=today.type="button";prev.setAttribute("aria-label","Mes anterior");next.setAttribute("aria-label","Mes siguiente");
   prev.addEventListener("click",()=>shiftMonth(-1));next.addEventListener("click",()=>shiftMonth(1));today.addEventListener("click",()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));calMonth=p.year+"-"+p.month;calSelected=calMonth+"-"+p.day;render();});
   const [y,m]=calMonth.split("-").map(Number),first=new Date(Date.UTC(y,m-1,1));
   const title=el("h2",new Intl.DateTimeFormat("es-CO",{month:"long",year:"numeric",timeZone:"UTC"}).format(first));
-  nav.append(prev,title,next,today);v.append(toolbar,nav,el("p",calMode==="prueba"?"Modo prueba · Estas reservas no afectan la disponibilidad real.":"Modo real · Las reservas pendientes no bloquean fechas.","muted"));
-  const legend=el("div",null,"cal-legend");for(const [cls,label] of [["tree","Casa del Árbol"],["cabin","La Cabaña"],["pending","Pendiente / no bloquea"],["held","Retención activa"]])legend.append(el("span",label,cls));v.append(legend);
+  const add=el("button","+ Agregar reserva","primary");add.type="button";add.addEventListener("click",()=>openBookingEditor(null,()=>render()));toolbar.append(add);
+  nav.append(prev,title,next,today);v.append(toolbar,nav);
+  const legend=el("div",null,"cal-legend");for(const [cls,label] of [["tree","Casa del Árbol"],["cabin","La Cabaña"],["pending","Pendiente"],["held","Retención activa"]])legend.append(el("span",label,cls));v.append(legend);
   const area=el("div",null,"cal-area"),details=el("div",null,"cal-details");v.append(area,details);area.textContent="Cargando calendario...";
   const current=++calGeneration;
-  const query="?"+new URLSearchParams({action:"admin_calendar",mes:calMonth,modo:calMode,alojamiento:calFilter});
+  const query="?"+new URLSearchParams({action:"admin_calendar",mes:calMonth,alojamiento:calFilter});
   request(null,query).then(payload=>{
     if(current!==calGeneration||tab!=="calendario"||!area.isConnected)return;
     const all=payload.reservas;
@@ -149,10 +198,11 @@ function renderCalendarAdmin(v){
       if(!rows.length)details.append(el("p","Sin registros en esta fecha.","muted"));
       for(const r of rows){
         const line=el("article",null,"cal-detail-row"),state=reservationState(r);
-        line.append(el("strong",(names.get(r.alojamiento_id)||"Alojamiento "+r.alojamiento_id)+" · #"+r.id),
+        line.append(el("strong",(names.get(r.alojamiento_id)||"Alojamiento "+r.alojamiento_id)+" · #"+(r.codigo||r.id)),
           el("p",r.fecha_entrada+" → "+r.fecha_salida+" · "+r.huespedes+" huéspedes · "+money(r.precio_total)),
           el("span",(r.fecha_salida===date?"Salida · ":"")+(state==="retenida"?"Retención activa":state),"muted"));
-        if(state==="retenida")line.append(el("p","Vence: "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short",timeZone:"America/Bogota"}).format(new Date(r.retencion_hasta))+" (Colombia)","muted"));details.append(line);
+        line.append(el("p",[r.nombre,r.apellido].filter(Boolean).join(" ")||"—"),el("p",r.telefono||"—","muted"));
+        if(state==="retenida")line.append(el("p","Vence: "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short",timeZone:"America/Bogota"}).format(new Date(r.retencion_hasta))+" (Colombia)","muted"));const actions=el("div",null,"booking-actions");bookingActions(actions,r,()=>render());line.append(actions);details.append(line);
       }
     }
     for(const d of ["L","M","X","J","V","S","D"])grid.append(el("span",d,"cal-week"));
@@ -168,5 +218,5 @@ function renderCalendarAdmin(v){
     area.replaceChildren(grid);showDate(calSelected.startsWith(calMonth)?calSelected:calMonth+"-01");
   }).catch(e=>{if(current!==calGeneration||!area.isConnected)return;if(e.status===401){loggedOut();$("status").textContent=e.message;}else area.textContent=e.message;});
 }
-setInterval(()=>{if(data&&tab==="calendario"&&document.visibilityState==="visible")render();},60000);
+setInterval(()=>{if(data&&tab==="calendario"&&document.visibilityState==="visible"&&!document.querySelector("dialog[open]"))render();},60000);
 load();
