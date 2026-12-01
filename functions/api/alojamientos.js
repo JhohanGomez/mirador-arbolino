@@ -13,7 +13,7 @@ export async function onRequestGet({ env }) {
       env.SUPABASE_URL
     );
 
-    url.searchParams.set("select", "id,nombre,capacidad,precio_noche");
+    url.searchParams.set("select", "id,nombre,capacidad,precio_noche,precio_noche_entre_semana");
     url.searchParams.set("order", "id.asc");
 
     const response = await fetch(url, {
