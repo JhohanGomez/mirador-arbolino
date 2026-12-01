@@ -777,9 +777,49 @@
         gap: 8px;
         min-width: 0;
       }
-      .phone-fields select {
-        padding-left: 9px;
-        padding-right: 5px;
+      .phone-country {
+        position: relative;
+        display: grid;
+        min-width: 0;
+      }
+      .phone-code-display {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 0;
+        padding: 10px 6px;
+        border: 1px solid #bdc5b4;
+        font-size: 13px;
+        color: var(--green);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .phone-country-flag {
+        font-size: 16px;
+        line-height: 1;
+        font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      }
+      .phone-country-arrow {
+        width: 6px;
+        height: 6px;
+        border-right: 1px solid currentColor;
+        border-bottom: 1px solid currentColor;
+        transform: rotate(45deg);
+        margin: -3px 1px 0 2px;
+        flex-shrink: 0;
+      }
+      .phone-fields .phone-country select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .phone-country:focus-within .phone-code-display {
+        outline: 2px solid #a6ba78;
+        outline-offset: 2px;
       }
       .phone-fields input {
         min-width: 0;
@@ -2480,82 +2520,93 @@
               <div class="field">
                 <label for="guest-phone">Teléfono / WhatsApp *</label>
                 <div class="phone-fields">
-                  <select id="guest-phone-code" name="phoneCode" autocomplete="tel-country-code" aria-label="Código de país" required>
-                    <option value="+57" selected>+57 · Colombia</option>
-                    <option value="+49">+49 · Alemania</option>
-                    <option value="+966">+966 · Arabia Saudita</option>
-                    <option value="+54">+54 · Argentina</option>
-                    <option value="+61">+61 · Australia</option>
-                    <option value="+43">+43 · Austria</option>
-                    <option value="+880">+880 · Bangladés</option>
-                    <option value="+32">+32 · Bélgica</option>
-                    <option value="+591">+591 · Bolivia</option>
-                    <option value="+55">+55 · Brasil</option>
-                    <option value="+359">+359 · Bulgaria</option>
-                    <option value="+1">+1 · Canadá / Estados Unidos</option>
-                    <option value="+56">+56 · Chile</option>
-                    <option value="+86">+86 · China</option>
-                    <option value="+82">+82 · Corea del Sur</option>
-                    <option value="+506">+506 · Costa Rica</option>
-                    <option value="+385">+385 · Croacia</option>
-                    <option value="+53">+53 · Cuba</option>
-                    <option value="+45">+45 · Dinamarca</option>
-                    <option value="+593">+593 · Ecuador</option>
-                    <option value="+20">+20 · Egipto</option>
-                    <option value="+503">+503 · El Salvador</option>
-                    <option value="+971">+971 · Emiratos Árabes Unidos</option>
-                    <option value="+421">+421 · Eslovaquia</option>
-                    <option value="+386">+386 · Eslovenia</option>
-                    <option value="+34">+34 · España</option>
-                    <option value="+372">+372 · Estonia</option>
-                    <option value="+63">+63 · Filipinas</option>
-                    <option value="+358">+358 · Finlandia</option>
-                    <option value="+33">+33 · Francia</option>
-                    <option value="+30">+30 · Grecia</option>
-                    <option value="+502">+502 · Guatemala</option>
-                    <option value="+504">+504 · Honduras</option>
-                    <option value="+36">+36 · Hungría</option>
-                    <option value="+91">+91 · India</option>
-                    <option value="+62">+62 · Indonesia</option>
-                    <option value="+353">+353 · Irlanda</option>
-                    <option value="+354">+354 · Islandia</option>
-                    <option value="+972">+972 · Israel</option>
-                    <option value="+39">+39 · Italia</option>
-                    <option value="+81">+81 · Japón</option>
-                    <option value="+371">+371 · Letonia</option>
-                    <option value="+370">+370 · Lituania</option>
-                    <option value="+352">+352 · Luxemburgo</option>
-                    <option value="+60">+60 · Malasia</option>
-                    <option value="+212">+212 · Marruecos</option>
-                    <option value="+52">+52 · México</option>
-                    <option value="+505">+505 · Nicaragua</option>
-                    <option value="+234">+234 · Nigeria</option>
-                    <option value="+47">+47 · Noruega</option>
-                    <option value="+64">+64 · Nueva Zelanda</option>
-                    <option value="+31">+31 · Países Bajos</option>
-                    <option value="+92">+92 · Pakistán</option>
-                    <option value="+507">+507 · Panamá</option>
-                    <option value="+595">+595 · Paraguay</option>
-                    <option value="+51">+51 · Perú</option>
-                    <option value="+48">+48 · Polonia</option>
-                    <option value="+351">+351 · Portugal</option>
-                    <option value="+1">+1 · Puerto Rico / Rep. Dominicana y otros NANP</option>
-                    <option value="+44">+44 · Reino Unido</option>
-                    <option value="+420">+420 · República Checa</option>
-                    <option value="+40">+40 · Rumanía</option>
-                    <option value="+7">+7 · Rusia / Kazajistán</option>
-                    <option value="+381">+381 · Serbia</option>
-                    <option value="+65">+65 · Singapur</option>
-                    <option value="+27">+27 · Sudáfrica</option>
-                    <option value="+46">+46 · Suecia</option>
-                    <option value="+41">+41 · Suiza</option>
-                    <option value="+66">+66 · Tailandia</option>
-                    <option value="+90">+90 · Turquía</option>
-                    <option value="+380">+380 · Ucrania</option>
-                    <option value="+598">+598 · Uruguay</option>
-                    <option value="+58">+58 · Venezuela</option>
-                    <option value="+84">+84 · Vietnam</option>
-                  </select>
+                  <div class="phone-country">
+                    <span class="phone-code-display" aria-hidden="true">
+                      <span id="phone-country-flag" class="phone-country-flag">🇨🇴</span>
+                      <span id="phone-country-prefix">+57</span>
+                      <span class="phone-country-arrow"></span>
+                    </span>
+                    <select id="guest-phone-code" name="phoneCode" autocomplete="tel-country-code" aria-label="Código de país" required>
+                      <option value="+57" data-flag="🇨🇴" selected>🇨🇴 +57 · Colombia</option>
+                      <option value="+49" data-flag="🇩🇪">🇩🇪 +49 · Alemania</option>
+                      <option value="+966" data-flag="🇸🇦">🇸🇦 +966 · Arabia Saudita</option>
+                      <option value="+54" data-flag="🇦🇷">🇦🇷 +54 · Argentina</option>
+                      <option value="+61" data-flag="🇦🇺">🇦🇺 +61 · Australia</option>
+                      <option value="+43" data-flag="🇦🇹">🇦🇹 +43 · Austria</option>
+                      <option value="+880" data-flag="🇧🇩">🇧🇩 +880 · Bangladés</option>
+                      <option value="+32" data-flag="🇧🇪">🇧🇪 +32 · Bélgica</option>
+                      <option value="+591" data-flag="🇧🇴">🇧🇴 +591 · Bolivia</option>
+                      <option value="+55" data-flag="🇧🇷">🇧🇷 +55 · Brasil</option>
+                      <option value="+359" data-flag="🇧🇬">🇧🇬 +359 · Bulgaria</option>
+                      <option value="+1" data-flag="🇨🇦">🇨🇦 +1 · Canadá</option>
+                      <option value="+1" data-flag="🇺🇸">🇺🇸 +1 · Estados Unidos</option>
+                      <option value="+56" data-flag="🇨🇱">🇨🇱 +56 · Chile</option>
+                      <option value="+86" data-flag="🇨🇳">🇨🇳 +86 · China</option>
+                      <option value="+82" data-flag="🇰🇷">🇰🇷 +82 · Corea del Sur</option>
+                      <option value="+506" data-flag="🇨🇷">🇨🇷 +506 · Costa Rica</option>
+                      <option value="+385" data-flag="🇭🇷">🇭🇷 +385 · Croacia</option>
+                      <option value="+53" data-flag="🇨🇺">🇨🇺 +53 · Cuba</option>
+                      <option value="+45" data-flag="🇩🇰">🇩🇰 +45 · Dinamarca</option>
+                      <option value="+593" data-flag="🇪🇨">🇪🇨 +593 · Ecuador</option>
+                      <option value="+20" data-flag="🇪🇬">🇪🇬 +20 · Egipto</option>
+                      <option value="+503" data-flag="🇸🇻">🇸🇻 +503 · El Salvador</option>
+                      <option value="+971" data-flag="🇦🇪">🇦🇪 +971 · Emiratos Árabes Unidos</option>
+                      <option value="+421" data-flag="🇸🇰">🇸🇰 +421 · Eslovaquia</option>
+                      <option value="+386" data-flag="🇸🇮">🇸🇮 +386 · Eslovenia</option>
+                      <option value="+34" data-flag="🇪🇸">🇪🇸 +34 · España</option>
+                      <option value="+372" data-flag="🇪🇪">🇪🇪 +372 · Estonia</option>
+                      <option value="+63" data-flag="🇵🇭">🇵🇭 +63 · Filipinas</option>
+                      <option value="+358" data-flag="🇫🇮">🇫🇮 +358 · Finlandia</option>
+                      <option value="+33" data-flag="🇫🇷">🇫🇷 +33 · Francia</option>
+                      <option value="+30" data-flag="🇬🇷">🇬🇷 +30 · Grecia</option>
+                      <option value="+502" data-flag="🇬🇹">🇬🇹 +502 · Guatemala</option>
+                      <option value="+504" data-flag="🇭🇳">🇭🇳 +504 · Honduras</option>
+                      <option value="+36" data-flag="🇭🇺">🇭🇺 +36 · Hungría</option>
+                      <option value="+91" data-flag="🇮🇳">🇮🇳 +91 · India</option>
+                      <option value="+62" data-flag="🇮🇩">🇮🇩 +62 · Indonesia</option>
+                      <option value="+353" data-flag="🇮🇪">🇮🇪 +353 · Irlanda</option>
+                      <option value="+354" data-flag="🇮🇸">🇮🇸 +354 · Islandia</option>
+                      <option value="+972" data-flag="🇮🇱">🇮🇱 +972 · Israel</option>
+                      <option value="+39" data-flag="🇮🇹">🇮🇹 +39 · Italia</option>
+                      <option value="+81" data-flag="🇯🇵">🇯🇵 +81 · Japón</option>
+                      <option value="+371" data-flag="🇱🇻">🇱🇻 +371 · Letonia</option>
+                      <option value="+370" data-flag="🇱🇹">🇱🇹 +370 · Lituania</option>
+                      <option value="+352" data-flag="🇱🇺">🇱🇺 +352 · Luxemburgo</option>
+                      <option value="+60" data-flag="🇲🇾">🇲🇾 +60 · Malasia</option>
+                      <option value="+212" data-flag="🇲🇦">🇲🇦 +212 · Marruecos</option>
+                      <option value="+52" data-flag="🇲🇽">🇲🇽 +52 · México</option>
+                      <option value="+505" data-flag="🇳🇮">🇳🇮 +505 · Nicaragua</option>
+                      <option value="+234" data-flag="🇳🇬">🇳🇬 +234 · Nigeria</option>
+                      <option value="+47" data-flag="🇳🇴">🇳🇴 +47 · Noruega</option>
+                      <option value="+64" data-flag="🇳🇿">🇳🇿 +64 · Nueva Zelanda</option>
+                      <option value="+31" data-flag="🇳🇱">🇳🇱 +31 · Países Bajos</option>
+                      <option value="+92" data-flag="🇵🇰">🇵🇰 +92 · Pakistán</option>
+                      <option value="+507" data-flag="🇵🇦">🇵🇦 +507 · Panamá</option>
+                      <option value="+595" data-flag="🇵🇾">🇵🇾 +595 · Paraguay</option>
+                      <option value="+51" data-flag="🇵🇪">🇵🇪 +51 · Perú</option>
+                      <option value="+48" data-flag="🇵🇱">🇵🇱 +48 · Polonia</option>
+                      <option value="+351" data-flag="🇵🇹">🇵🇹 +351 · Portugal</option>
+                      <option value="+1" data-flag="🇵🇷">🇵🇷 +1 · Puerto Rico</option>
+                      <option value="+1" data-flag="🇩🇴">🇩🇴 +1 · República Dominicana</option>
+                      <option value="+1" data-flag="🌐">🌐 +1 · Otros países (+1)</option>
+                      <option value="+44" data-flag="🇬🇧">🇬🇧 +44 · Reino Unido</option>
+                      <option value="+420" data-flag="🇨🇿">🇨🇿 +420 · República Checa</option>
+                      <option value="+40" data-flag="🇷🇴">🇷🇴 +40 · Rumanía</option>
+                      <option value="+7" data-flag="🇷🇺">🇷🇺 +7 · Rusia</option>
+                      <option value="+7" data-flag="🇰🇿">🇰🇿 +7 · Kazajistán</option>
+                      <option value="+381" data-flag="🇷🇸">🇷🇸 +381 · Serbia</option>
+                      <option value="+65" data-flag="🇸🇬">🇸🇬 +65 · Singapur</option>
+                      <option value="+27" data-flag="🇿🇦">🇿🇦 +27 · Sudáfrica</option>
+                      <option value="+46" data-flag="🇸🇪">🇸🇪 +46 · Suecia</option>
+                      <option value="+41" data-flag="🇨🇭">🇨🇭 +41 · Suiza</option>
+                      <option value="+66" data-flag="🇹🇭">🇹🇭 +66 · Tailandia</option>
+                      <option value="+90" data-flag="🇹🇷">🇹🇷 +90 · Turquía</option>
+                      <option value="+380" data-flag="🇺🇦">🇺🇦 +380 · Ucrania</option>
+                      <option value="+598" data-flag="🇺🇾">🇺🇾 +598 · Uruguay</option>
+                      <option value="+58" data-flag="🇻🇪">🇻🇪 +58 · Venezuela</option>
+                      <option value="+84" data-flag="🇻🇳">🇻🇳 +84 · Vietnam</option>
+                    </select>
+                  </div>
                   <input type="tel" id="guest-phone" name="phone" autocomplete="tel-national"
                     inputmode="tel" placeholder="300 123 4567" maxlength="24" required
                     aria-describedby="phone-error" />
@@ -2907,7 +2958,16 @@
       guestPhone.addEventListener("blur", validatePhone);
       guestPhone.addEventListener("invalid", validatePhone);
       guestPhone.addEventListener("input", () => { if (!document.getElementById("phone-error").hidden) validatePhone(); });
+      function updatePhoneCountry() {
+        const option = guestPhoneCode.selectedOptions[0];
+        document.querySelector("#phone-country-flag").textContent = option?.dataset.flag || "🌐";
+        document.querySelector("#phone-country-prefix").textContent = guestPhoneCode.value;
+      }
+      updatePhoneCountry();
+      window.addEventListener("pageshow", updatePhoneCountry);
+      guestPhoneCode.addEventListener("input", updatePhoneCountry);
       guestPhoneCode.addEventListener("change", () => {
+        updatePhoneCountry();
         guestPhone.placeholder = guestPhoneCode.value === "+57" ? "300 123 4567" : "Número de teléfono";
         if (guestPhone.value || !document.getElementById("phone-error").hidden) validatePhone();
       });
