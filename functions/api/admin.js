@@ -34,6 +34,64 @@ async function rows(env,token,table,select,order) {
   const count=Number(response.headers.get("content-range")?.split("/")[1]);
   return {rows:data,total:Number.isFinite(count)?count:null};
 }
+
+const previewHost = "feature-reservas-politicas-p.mirador-arbolino.pages.dev";
+const previewAllowed = request => new URL(request.url).hostname === previewHost;
+function validDate(v) {
+  if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+  const d=new Date(v+"T00:00:00Z");
+  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;
+}
+async function previewBooking(request,env,body) {
+  if(!previewAllowed(request))return reply({error:"Pruebas deshabilitadas en este sitio."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión en el panel administrativo para realizar una prueba."},401);
+  const {solicitud,alojamiento,entrada,salida,huespedes,nombre,apellido,email,telefono,porcentaje,total,acepta_politicas,acepta_privacidad}=body;
+  if(typeof solicitud!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitud)||
+    !Number.isSafeInteger(alojamiento)||![1,2].includes(alojamiento)||!validDate(entrada)||!validDate(salida)||salida<=entrada||
+    !Number.isSafeInteger(huespedes)||huespedes<1||![50,100].includes(porcentaje)||!Number.isFinite(total)||total<=0||
+    typeof nombre!=="string"||typeof apellido!=="string"||!nombre.trim()||!apellido.trim()||nombre.length>100||apellido.length>100||
+    typeof email!=="string"||email.length>150||!/^[^\s@]+@example\.invalid$/i.test(email)||
+    typeof telefono!=="string"||!/^\+[1-9]\d{7,14}$/.test(telefono)||acepta_politicas!==true||acepta_privacidad!==true)
+      return reply({error:"Revisa los datos de prueba. Utiliza un correo terminado en @example.invalid y acepta las condiciones."},400);
+  const response=await fetch(new URL("/rest/v1/rpc/arbolino_crear_reserva_prueba",env.SUPABASE_URL),{
+    method:"POST",headers:authHeaders(env,token),body:JSON.stringify({
+      p_solicitud:solicitud,p_alojamiento:alojamiento,p_entrada:entrada,p_salida:salida,p_huespedes:huespedes,
+      p_nombre:nombre,p_apellido:apellido,p_email:email,p_telefono:telefono,p_porcentaje:porcentaje,p_total_esperado:total,
+      p_acepta_politicas:true,p_acepta_privacidad:true,p_version_politicas:"reserva-preview-2026-12-01",
+      p_version_privacidad:"privacidad-preview-2026-12-01"})});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok){
+    if(data?.code==="23P01")return reply({error:"Las fechas ya están ocupadas o retenidas.",code:"FECHAS_NO_DISPONIBLES"},409);
+    if(data?.message==="TARIFA_ACTUALIZADA")return reply({error:"La tarifa cambió. Actualiza la página y revisa el nuevo total.",code:"TARIFA_ACTUALIZADA"},409);
+    if(["RETENCION_VENCIDA","SOLICITUD_NO_ACTIVA","SOLICITUD_REUTILIZADA"].includes(data?.message))return reply({error:"La solicitud anterior ya no es válida. Selecciona nuevamente las fechas.",code:data.message},409);
+    if(data?.code==="22023")return reply({error:"Revisa las fechas, capacidad, datos ficticios y aceptación de las políticas."},400);
+    return reply({error:"No se pudo registrar la prueba. Reintenta con los mismos datos."},502);
+  }
+  if(!data||typeof data.referencia!=="string"||data.estado!=="retenida"||!data.retencion_hasta||!Number.isFinite(Number(data.total))||!Number.isFinite(Number(data.importe_anticipo))||!Number.isFinite(Number(data.saldo)))return reply({error:"No se pudo verificar el resultado. Reintenta con los mismos datos."},502);
+  return reply({prueba:true,referencia:data.referencia,estado:data.estado,total:Number(data.total),importe_anticipo:Number(data.importe_anticipo),saldo:Number(data.saldo),retencion_hasta:data.retencion_hasta},201);
+}
+async function previewCalendar(request,env,token) {
+  if(!previewAllowed(request))return reply({error:"Pruebas deshabilitadas en este sitio."},403);
+  if(!await verify(env,token))return reply({error:"Inicia sesión para consultar retenciones de prueba."},401);
+  const params=new URL(request.url).searchParams;
+  const id=Number(params.get("alojamiento_id")),mes=params.get("mes")||"";
+  if(![1,2].includes(id)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes))return reply({error:"Parámetros inválidos."},400);
+  const [year,month]=mes.split("-").map(Number);
+  const url=new URL("/rest/v1/reservas_prueba",env.SUPABASE_URL);
+  url.searchParams.set("select","fecha_entrada,fecha_salida,retencion_hasta");
+  url.searchParams.set("alojamiento_id","eq."+id);
+  url.searchParams.set("estado","eq.retenida");
+  url.searchParams.set("retencion_hasta","gt."+new Date().toISOString());
+  url.searchParams.set("fecha_entrada","lt."+new Date(Date.UTC(year,month,1)).toISOString().slice(0,10));
+  url.searchParams.set("fecha_salida","gt."+mes+"-01");
+  const response=await fetch(url,{headers:authHeaders(env,token)});
+  if(!response.ok)return reply({error:"No se pudo consultar la ocupación de prueba."},502);
+  const data=await response.json();
+  if(!Array.isArray(data))return reply({error:"Respuesta inválida."},502);
+  return reply({reservas:data});
+}
+
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -43,6 +101,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="test_booking") return await previewBooking(request,env,body);
       if(body?.action==="logout") {
         const token=tokenFrom(request);
         if(token) {try {await fetch(new URL("/auth/v1/logout?scope=local",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token)});} catch {}}
@@ -59,6 +118,7 @@ export async function onRequest({request,env}) {
     }
     if(request.method!=="GET") return reply({error:"Método no permitido."},405,{Allow:"GET, POST"});
     const token=tokenFrom(request);
+    if(new URL(request.url).searchParams.get("action")==="test_calendar") return await previewCalendar(request,env,token);
     if(!await verify(env,token)) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});
     // Fixed table and column lists; no arbitrary queries or mutations from the browser.
     const [alojamientos,reservas,clientes]=await Promise.all([
