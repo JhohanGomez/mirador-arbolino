@@ -832,6 +832,8 @@
       .booking .field-error {
         color: #963f36;
       }
+      #retry-accommodations[hidden] { display: none; }
+      #retry-accommodations { align-self: flex-start; }
       .payment-options {
         border: 1px solid #bdc5b4;
         padding: 16px;
@@ -2088,6 +2090,7 @@
               <span>Baño</span>
               <span>Terraza romántica</span>
               <span>Mirador hacia Neiva</span>
+              <span>Desayuno incluido</span>
               <span>2 huéspedes</span>
             </div>
             <a class="button" href="#reservar">
@@ -2272,8 +2275,7 @@
             <h3>Desayuno a la cama</h3>
             <p>
               Huevos, aguacate, café, pan y arepas para empezar el día sin salir
-              de la cama. Consulta las opciones y condiciones del servicio al
-              planear tu estancia.
+              de la cama. El desayuno está incluido en el paquete de la Casa del Árbol.
             </p>
           </article>
           <article class="experience reveal">
@@ -2406,6 +2408,7 @@
               <span>Baño</span>
               <span>Terraza romántica</span>
               <span>Mirador hacia Neiva</span>
+              <span>Desayuno incluido</span>
             </div>
           </div>
           <form class="booking-form" id="booking-form">
@@ -2420,6 +2423,8 @@
                 >
                   <option value="">Cargando alojamientos...</option>
                 </select>
+                <p id="accommodation-error" class="field-error" hidden role="status"></p>
+                <button type="button" class="calendar-reset" id="retry-accommodations" hidden>Volver a intentar</button>
               </div>
               <div class="date-picker">
                 <p class="date-step" id="date-step" aria-live="polite">
@@ -2492,14 +2497,11 @@
                 </p>
               </div>
               <div class="field">
-                <label for="guest-name">Nombre completo</label
-                ><input
-                  id="guest-name"
-                  name="guestName"
-                  autocomplete="name"
-                  maxlength="100"
-                  required
-                />
+                <label for="guest-name">Nombre completo *</label>
+                <input id="guest-name" name="guestName" autocomplete="name"
+                  maxlength="100" placeholder="Nombre y apellido" required
+                  aria-describedby="name-error" />
+                <p id="name-error" class="field-error" hidden aria-live="polite"></p>
               </div>
               <div class="field">
                 <label for="guest-count">Número de huéspedes</label
@@ -2880,49 +2882,85 @@
         accommodation = document.querySelector("#accommodation"),
         guestCount = document.querySelector("#guest-count");
 
+      const accommodationError = document.querySelector("#accommodation-error");
+      const retryAccommodations = document.querySelector("#retry-accommodations");
+      let loadingAccommodations = false;
+
       async function cargarAlojamientos() {
+        if (loadingAccommodations) return;
+        loadingAccommodations = true;
+        const previous = accommodation.value;
+        const submit = bookingForm.querySelector('button[type="submit"]');
+        accommodation.disabled = true;
+        submit.disabled = true;
+        retryAccommodations.hidden = true;
+        accommodationError.hidden = true;
+        accommodation.replaceChildren(new Option("Cargando alojamientos...", ""));
+        let errorMessage = "No pudimos conectar con el sistema de reservas. Inténtalo nuevamente.";
         try {
-          const respuesta = await fetch("/api/alojamientos");
-
-          if (!respuesta.ok) {
-            throw new Error("No se pudieron cargar los alojamientos");
+          let datos;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 8000);
+            try {
+              const respuesta = await fetch("/api/alojamientos", {
+                cache: "no-store",
+                headers: { Accept: "application/json" },
+                signal: controller.signal,
+              });
+              if (!respuesta.ok) {
+                const details = await respuesta.json().catch(() => ({}));
+                const status = Number(details.supabase_status);
+                const err = new Error("API alojamientos: HTTP " + respuesta.status);
+                err.permanent = respuesta.status === 404 || respuesta.status === 401 ||
+                  respuesta.status === 403 || [401,403].includes(status) ||
+                  details.error === "Configuración incompleta";
+                throw err;
+              }
+              datos = await respuesta.json();
+              if (!Array.isArray(datos)) throw new Error("Respuesta de alojamientos inválida");
+              break;
+            } catch (error) {
+              console.warn("Intento de carga de alojamientos", attempt + 1, error);
+              if (attempt === 2 || error.permanent) throw error;
+              await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
+            } finally {
+              clearTimeout(timeout);
+            }
           }
-
-          const datos = await respuesta.json();
-
-          const codigos = {
-            1: "treehouse",
-            2: "cabin",
-          };
-
+          const codigos = { 1: "treehouse", 2: "cabin" };
           const opciones = datos
-            .filter((item) => codigos[item.id])
-            .map((item) => {
+            .filter(item => item && codigos[item.id] && Number(item.capacidad) > 0)
+            .map(item => {
               const opcion = new Option(item.nombre, codigos[item.id]);
-
               opcion.dataset.capacidad = item.capacidad;
               opcion.dataset.precio = item.precio_noche ?? "";
               return opcion;
             });
-
-          if (opciones.length === 0) {
-            throw new Error("No hay alojamientos disponibles");
+          if (!opciones.length) {
+            errorMessage = "No se encontraron alojamientos habilitados. Inténtalo más tarde.";
+            throw new Error("Catálogo de alojamientos vacío");
           }
-
           accommodation.replaceChildren(...opciones);
+          if (opciones.some(option => option.value === previous)) accommodation.value = previous;
           accommodation.disabled = false;
           accommodation.dispatchEvent(new Event("change"));
+          submit.disabled = false;
         } catch (error) {
           console.error(error);
-
-          accommodation.replaceChildren(
-            new Option("Alojamientos no disponibles", ""),
-          );
-
+          accommodation.replaceChildren(new Option("No se pudieron cargar los alojamientos", ""));
           accommodation.disabled = true;
+          submit.disabled = true;
+          accommodationError.textContent = errorMessage;
+          accommodationError.hidden = false;
+          retryAccommodations.hidden = false;
+        } finally {
+          loadingAccommodations = false;
         }
       }
+      retryAccommodations.addEventListener("click", cargarAlojamientos);
 
+      const guestName = document.querySelector("#guest-name");
       const guestEmail = document.querySelector("#guest-email");
       const guestPhone = document.querySelector("#guest-phone");
       const guestPhoneCode = document.querySelector("#guest-phone-code");
@@ -2933,6 +2971,14 @@
         error.hidden = !message;
         input.setAttribute("aria-invalid", message ? "true" : "false");
       }
+      function validateName() {
+        const valid = guestName.value.trim().length > 0;
+        showFieldError(guestName, "name-error", valid ? "" : "Introduce tu nombre y apellido.");
+        return valid;
+      }
+      guestName.addEventListener("blur", validateName);
+      guestName.addEventListener("invalid", validateName);
+      guestName.addEventListener("input", () => { if (!document.getElementById("name-error").hidden) validateName(); });
       function validateEmail() {
         guestEmail.setCustomValidity("");
         const valid = guestEmail.value.trim() && !guestEmail.validity.typeMismatch &&
@@ -3030,6 +3076,7 @@
               "Baño",
               "Terraza romántica",
               "Mirador hacia Neiva",
+              "Desayuno incluido",
             ],
           },
 
@@ -3123,9 +3170,10 @@
           departure.reportValidity();
           return;
         }
+        const validName = validateName();
         const validEmail = validateEmail();
         const validPhone = validatePhone();
-        if (!validEmail || !validPhone || !bookingForm.reportValidity()) {
+        if (!validName || !validEmail || !validPhone || !bookingForm.reportValidity()) {
           bookingForm.reportValidity();
           return;
         }
@@ -3191,7 +3239,7 @@
           boton.disabled = false;
         }
 
-        if (!validateEmail() || !validatePhone() || !bookingForm.reportValidity()) {
+        if (!validateName() || !validateEmail() || !validatePhone() || !bookingForm.reportValidity()) {
           feedback.textContent = "Revisa tus datos y acepta las condiciones antes de continuar.";
           bookingForm.reportValidity();
           return;
