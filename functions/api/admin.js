@@ -152,6 +152,40 @@ async function adminCalendar(request,env,token) {
   return reply({error:"Demasiadas reservas para un mes. Filtra por alojamiento."},422);
 }
 
+
+async function adminListAction(request,env,body) {
+  if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const mode=body.modo,type=body.tipo,q=body.buscar,month=body.mes,state=body.estado,accommodation=body.alojamiento,page=body.pagina;
+  if(!["real","prueba"].includes(mode)||!["clientes","reservas"].includes(type)||typeof q!=="string"||q.length>120||
+     !(month===null||typeof month==="string"&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))||
+     !(state===null||["pendiente","confirmada","retenida","vencida","cancelada"].includes(state))||
+     !(accommodation===null||[1,2].includes(accommodation))||!Number.isSafeInteger(page)||page<1||page>100000)
+    return reply({error:"Revisa los filtros de búsqueda."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_listar",env.SUPABASE_URL),{
+    method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_modo:mode,p_tipo:type,p_buscar:q.trim(),p_mes:month===null?null:month+"-01",p_estado:state,p_alojamiento:accommodation,p_pagina:page})});
+  if(!res.ok)return reply({error:"No se pudo consultar la lista."},502);
+  const result=await res.json();
+  if(!result||!Array.isArray(result.rows)||!Number.isSafeInteger(result.total)||result.total<0)return reply({error:"Respuesta de lista inválida."},502);
+  return reply(result);
+}
+async function adminCancelAction(request,env,body) {
+  if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {modo,id,estado,motivo}=body;
+  if(!["real","prueba"].includes(modo)||!Number.isSafeInteger(id)||id<1||typeof motivo!=="string"||motivo.trim().length<1||motivo.length>500||
+     !(modo==="real"?estado==="pendiente":["pendiente","retenida","confirmada"].includes(estado)))
+    return reply({error:"Esta reserva no puede cancelarse desde el panel por ahora."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_cancelar",env.SUPABASE_URL),{
+    method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_modo:modo,p_id:id,p_estado:estado,p_motivo:motivo.trim()})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok)return reply({error:result?.message==="RESERVA_CAMBIO"?"La reserva cambió. Actualiza los resultados e inténtalo nuevamente.":"No se pudo cancelar la reserva."},result?.message==="RESERVA_CAMBIO"?409:502);
+  if(result?.id!==id||result?.estado!=="cancelada")return reply({error:"No se pudo verificar la cancelación. Actualiza los resultados."},502);
+  return reply(result);
+}
+
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -161,6 +195,8 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="admin_list") return await adminListAction(request,env,body);
+      if(body?.action==="admin_cancel") return await adminCancelAction(request,env,body);
       if(body?.action==="save_rates") return await saveRates(request,env,body);
       if(body?.action==="test_booking") return await previewBooking(request,env,body);
       if(body?.action==="logout") {
