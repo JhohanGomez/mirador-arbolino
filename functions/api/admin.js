@@ -185,6 +185,29 @@ async function adminCancelAction(request,env,body) {
   return reply(result);
 }
 
+
+async function adminClientAction(request,env,body){
+  if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {operacion,origen,id,nombre,apellido,email,telefono,dob,nombre_anterior,apellido_anterior,email_anterior,telefono_anterior,dob_anterior}=body;
+  if(!["crear","editar","eliminar"].includes(operacion)||!["real","prueba"].includes(origen)||
+    (operacion==="crear"?(id!==null||origen!=="prueba"):(!Number.isSafeInteger(id)||id<1)))return reply({error:"Solicitud inválida."},400);
+  if(operacion!=="eliminar"&&(typeof nombre!=="string"||!nombre.trim()||nombre.length>100||typeof apellido!=="string"||!apellido.trim()||apellido.length>100||
+    typeof email!=="string"||email.length>150||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof telefono!=="string"||!/^\+[1-9]\d{7,14}$/.test(telefono)||!adultBirthDate(dob)))
+    return reply({error:"Revisa los datos del cliente, teléfono internacional y fecha de nacimiento (18 años o más)."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_cliente",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p:{operacion,origen,id,nombre,apellido,email,telefono,dob,nombre_anterior,apellido_anterior,email_anterior,telefono_anterior,dob_anterior}})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok){
+    if(result?.code==="23503")return reply({error:"No se puede eliminar un cliente con reservas asociadas. Se debe conservar su historial."},409);
+    if(result?.message==="CLIENTE_DUPLICADO")return reply({error:"Ya existe un cliente con esta fecha de nacimiento y teléfono o correo. Busca el perfil existente."},409);
+    if(["CLIENTE_CAMBIO","CLIENTE_NO_ENCONTRADO"].includes(result?.message))return reply({error:"El cliente cambió o ya no existe. Actualiza el panel."},409);
+    if(result?.code==="22023")return reply({error:"Revisa los datos del cliente."},400);
+    return reply({error:"No se pudo completar la operación."},502);
+  }
+  if(!Number.isSafeInteger(result?.id)||result.operacion!==operacion)return reply({error:"No se pudo verificar el resultado. Actualiza el panel."},502);
+  return reply(result);
+}
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -194,6 +217,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="admin_client") return await adminClientAction(request,env,body);
       if(body?.action==="admin_save_booking") return await adminSaveBooking(request,env,body);
       if(body?.action==="admin_list") return await adminListAction(request,env,body);
       if(body?.action==="admin_cancel") return await adminCancelAction(request,env,body);

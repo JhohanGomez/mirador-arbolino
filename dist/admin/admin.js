@@ -20,6 +20,7 @@ let listFilters={reservas:defaultFilters(),clientes:defaultFilters()};
 let listGeneration=0;
 function dateDisplay(v){if(!v)return "—";const parts=String(v).slice(0,10).split("-");return parts.length===3?parts.reverse().join("/"):v;}
 function renderAdminList(v,type){
+  const add=el("button",type==="clientes"?"+ Agregar cliente":"+ Agregar reserva","primary");add.type="button";add.addEventListener("click",()=>type==="clientes"?openClientEditor(null,()=>load()):openBookingEditor(null,()=>load()));const bar=el("div",null,"list-create");bar.append(add);v.append(bar);
   const f=listFilters[type],form=el("form",null,"list-filters"),search=el("input"),controls=el("div",null,"filter-actions");
   function field(label,control){const l=el("label",label);l.append(control);form.append(l);return control;}
   function select(label,choices,value){const s=el("select");for(const [id,title] of choices){const o=el("option",title);o.value=id;s.append(o);}s.value=value;return field(label,s);}
@@ -48,7 +49,7 @@ function renderAdminList(v,type){
       status.textContent=(total===0?"0 resultados":"Mostrando "+((filters.pagina-1)*25+1)+"–"+Math.min(filters.pagina*25,total)+" de "+total+" resultados");
       const names=new Map(data.alojamientos.rows.map(x=>[x.id,x.nombre]));
       if(type==="clientes"){
-        table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro"],rows.map(x=>["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro)]));
+        table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro","Acciones"],rows.map(x=>{const action=el("div",null,"row-action");clientActions(action,x,()=>load());return ["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro),action];}));
       }else{
         table(area,["Reservation ID / referencia","Cliente","Teléfono","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado","Acciones"],rows.map(x=>{
           const ref=el("div",null,"ref-cell");ref.append(el("strong","#"+(x.codigo||x.id)));
@@ -110,6 +111,40 @@ function iconButton(kind,label,cls){
   const paths=kind==="trash"?["M4 7h16","M9 7V4h6v3","M6 7l1 14h10l1-14","M10 10v7m4-7v7"]:["M5 5h14v16H5z","M8 3v4m8-4v4M5 10h14","M9 15h6m-6 3h4"];
   for(const d of paths){const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);svg.append(p);}b.append(svg,document.createTextNode(label));return b;
 }
+
+function clientActions(parent,r,refresh){
+  const edit=iconButton("edit","Editar","edit-action"),remove=iconButton("trash","Eliminar","danger-action");
+  edit.addEventListener("click",()=>openClientEditor(r,refresh));
+  remove.addEventListener("click",async()=>{
+    if(!window.confirm("¿Estás seguro de eliminar al cliente #"+(r.codigo||r.id)+"? Solo se eliminará si no tiene reservas asociadas."))return;
+    remove.disabled=true;
+    try{await request({action:"admin_client",operacion:"eliminar",origen:r.origen,id:r.id});await refresh();$("status").textContent="Cliente eliminado correctamente.";}
+    catch(e){if(e.status===401)loggedOut();$("status").textContent=e.message;}finally{remove.disabled=false;}
+  });parent.append(edit,remove);
+}
+function openClientEditor(r,refresh){
+  if(document.querySelector("dialog.booking-dialog"))return;
+  const d=el("dialog",null,"booking-dialog"),form=el("form",null,"booking-form"),fields=el("div",null,"booking-fields"),msg=el("p",null,"rate-status");msg.setAttribute("role","status");
+  function field(label,type,value,attrs={}){
+    const l=el("label",label),i=el("input");i.type=type;i.value=value??"";i.required=true;
+    for(const [k,v] of Object.entries(attrs))i.setAttribute(k,String(v));l.append(i);fields.append(l);return i;
+  }
+  const nombre=field("Nombre","text",r?.nombre,{maxlength:100,autocomplete:"given-name"}),apellido=field("Apellido","text",r?.apellido,{maxlength:100,autocomplete:"family-name"});
+  const dob=field("Fecha de nacimiento","date",r?.fecha_de_nacimiento,{autocomplete:"bday"}),tel=field("Teléfono internacional","tel",r?.telefono,{placeholder:"+573001234567",maxlength:24}),email=field("Correo electrónico","email",r?.email,{maxlength:150});
+  const actions=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button",r?"Guardar cambios":"Crear cliente","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());actions.append(close,save);
+  form.append(el("h2",r?"Editar cliente #"+(r.codigo||r.id):"Agregar cliente"),el("p",r?"Las correcciones se reflejarán en las reservas de este cliente.":"Registra al cliente sin necesidad de crear una reserva.","muted"),fields,msg,actions);
+  d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();if(!form.reportValidity()||save.disabled)return;
+    const phone=tel.value.replace(/[\s().-]/g,"");if(!/^\+[1-9]\d{7,14}$/.test(phone)){msg.textContent="Incluye el indicativo internacional, por ejemplo +57.";return;}
+    save.disabled=close.disabled=true;msg.textContent="Guardando...";
+    try{
+      await request({action:"admin_client",operacion:r?"editar":"crear",origen:r?.origen??"prueba",id:r?.id??null,nombre:nombre.value.trim(),apellido:apellido.value.trim(),dob:dob.value,email:email.value.trim(),telefono:phone,nombre_anterior:r?.nombre??null,apellido_anterior:r?.apellido??null,email_anterior:r?.email??null,telefono_anterior:r?.telefono??null,dob_anterior:r?.fecha_de_nacimiento??null});
+      d.close();await refresh();$("status").textContent=r?"Cliente actualizado.":"Cliente creado correctamente.";
+    }catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{save.disabled=close.disabled=false;}
+  });
+}
+
 function bookingActions(parent,r,refresh){
   const state=reservationState(r);
   const allowed=r.origen==="real"?state==="pendiente":["pendiente","retenida","confirmada"].includes(state);
