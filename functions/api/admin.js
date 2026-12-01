@@ -135,7 +135,7 @@ async function adminCalendar(request,env,token) {
   const url=new URL("/rest/v1/"+(mode==="prueba"?"reservas_prueba":"reservas"),env.SUPABASE_URL);
   url.searchParams.set("select","id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,retencion_hasta");
   url.searchParams.set("fecha_entrada","lt."+end);
-  url.searchParams.set("fecha_salida","gt."+mes+"-01");
+  url.searchParams.set("fecha_salida","gte."+mes+"-01");
   url.searchParams.set("order","id.asc");
   if(filter!=="all")url.searchParams.set("alojamiento_id","eq."+filter);
   const result=[];
