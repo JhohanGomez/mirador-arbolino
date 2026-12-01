@@ -29,3 +29,6 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
   button{transition:none!important}
   button:not(:disabled):hover,button:not(:disabled):active{transform:none!important}
 }
+
+/* Keep client removal feedback visible beside the selected record. */
+.client-row-actions{display:grid;gap:4px;justify-items:start}.client-action-buttons{display:flex;align-items:center;gap:5px}.client-action-message{font-size:11px;line-height:1.35;white-space:normal;max-width:230px}.client-action-message:empty{display:none}.client-action-message.error{color:#963f36}.client-action-buttons button:disabled{opacity:.42;cursor:not-allowed}

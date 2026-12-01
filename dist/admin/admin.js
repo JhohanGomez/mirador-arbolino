@@ -49,7 +49,7 @@ function renderAdminList(v,type){
       status.textContent=(total===0?"0 resultados":"Mostrando "+((filters.pagina-1)*25+1)+"–"+Math.min(filters.pagina*25,total)+" de "+total+" resultados");
       const names=new Map(data.alojamientos.rows.map(x=>[x.id,x.nombre]));
       if(type==="clientes"){
-        table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro","Acciones"],rows.map(x=>{const action=el("div",null,"row-action");clientActions(action,x,()=>load());return ["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro),action];}));
+        table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro","Reservas","Acciones"],rows.map(x=>{const action=el("div",null,"row-action");clientActions(action,x,()=>load());return ["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro),Number.isSafeInteger(x.reservas_asociadas)?x.reservas_asociadas:"—",action];}));
       }else{
         table(area,["Reservation ID / referencia","Cliente","Teléfono","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado","Acciones"],rows.map(x=>{
           const ref=el("div",null,"ref-cell compact-ref");ref.append(el("strong","#"+(x.codigo||x.id)));
@@ -111,15 +111,31 @@ function iconButton(kind,label,cls){
   for(const d of paths){const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);svg.append(p);}b.append(svg,document.createTextNode(label));return b;
 }
 
+
 function clientActions(parent,r,refresh){
   const edit=iconButton("edit","Editar","edit-action"),remove=iconButton("trash","Eliminar","danger-action");
+  const controls=el("div",null,"client-action-buttons"),message=el("div",null,"client-action-message");message.setAttribute("role","status");
+  const linked=Number.isSafeInteger(r.reservas_asociadas)&&r.reservas_asociadas>0;
   edit.addEventListener("click",()=>openClientEditor(r,refresh));
-  remove.addEventListener("click",async()=>{
-    if(!window.confirm("¿Estás seguro de eliminar al cliente #"+(r.codigo||r.id)+"? Solo se eliminará si no tiene reservas asociadas."))return;
+  if(linked){
     remove.disabled=true;
-    try{await request({action:"admin_client",operacion:"eliminar",origen:r.origen,id:r.id});await refresh();$("status").textContent="Cliente eliminado correctamente.";}
-    catch(e){if(e.status===401)loggedOut();$("status").textContent=e.message;}finally{remove.disabled=false;}
-  });parent.append(edit,remove);
+    const why="Tiene "+r.reservas_asociadas+" reserva"+(r.reservas_asociadas===1?" asociada":"s asociadas")+".";
+    remove.title=why+" El historial impide eliminar el perfil.";
+    message.textContent=why;message.classList.add("muted");
+  }
+  remove.addEventListener("click",async()=>{
+    if(!window.confirm("¿Estás seguro de eliminar definitivamente al cliente #"+(r.codigo||r.id)+"? Esta operación no se puede deshacer."))return;
+    remove.disabled=true;message.textContent="Eliminando…";
+    try{
+      await request({action:"admin_client",operacion:"eliminar",origen:r.origen,id:r.id});
+      await refresh();
+      $("status").textContent="Cliente eliminado correctamente.";
+    }catch(e){
+      if(e.status===401){loggedOut();$("status").textContent=e.message;}
+      else {message.textContent=e.message;message.classList.add("error");}
+    }finally{remove.disabled=linked;}
+  });
+  controls.append(edit,remove);parent.classList.add("client-row-actions");parent.append(controls,message);
 }
 function openClientEditor(r,refresh){
   if(document.querySelector("dialog.booking-dialog"))return;
