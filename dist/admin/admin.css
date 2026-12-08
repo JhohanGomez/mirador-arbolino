@@ -32,3 +32,29 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
 
 /* Keep client removal feedback visible beside the selected record. */
 .client-row-actions{display:grid;gap:4px;justify-items:start}.client-action-buttons{display:flex;align-items:center;gap:5px}.client-action-message{font-size:11px;line-height:1.35;white-space:normal;max-width:230px}.client-action-message:empty{display:none}.client-action-message.error{color:#963f36}.client-action-buttons button:disabled{opacity:.42;cursor:not-allowed}
+
+/* Compact reservations table: reserve space for all action icons. */
+.reservation-list .tablewrap table{width:100%;min-width:840px;table-layout:fixed}
+.reservation-list .tablewrap th,.reservation-list .tablewrap td{padding:9px 5px;vertical-align:middle}
+.reservation-list .tablewrap th{font-size:10px;letter-spacing:.025em;white-space:normal;line-height:1.3}
+.reservation-list .tablewrap td{font-size:12px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.reservation-list th:nth-child(1){width:8%}
+.reservation-list th:nth-child(2){width:13%}
+.reservation-list th:nth-child(3){width:12%}
+.reservation-list th:nth-child(4){width:11%}
+.reservation-list th:nth-child(5),.reservation-list th:nth-child(6){width:9%}
+.reservation-list th:nth-child(7){width:6%}
+.reservation-list th:nth-child(8){width:9%}
+.reservation-list th:nth-child(9){width:11%}
+.reservation-list th:nth-child(10){width:12%}
+.reservation-list td:nth-child(3),.reservation-list td:nth-child(5),.reservation-list td:nth-child(6){font-variant-numeric:tabular-nums}
+.reservation-list th:nth-child(7),.reservation-list td:nth-child(7){text-align:center}
+.reservation-list .compact-ref,.reservation-list .reservation-state{min-width:0;gap:3px;white-space:normal}
+.reservation-list .small-action{font-size:10px;padding:3px 5px;line-height:1.3;white-space:normal}
+.reservation-list .state-tag{font-size:10px;padding:3px 5px;white-space:normal;line-height:1.3}
+.reservation-list .reservation-state small{font-size:10px;white-space:nowrap;margin-top:3px}
+.reservation-list .row-action{gap:3px;flex-wrap:wrap;min-width:0}
+.reservation-list .row-action button{width:28px;height:28px;min-height:28px;padding:4px;flex:0 0 28px}
+.reservation-list .row-action button svg{width:15px;height:15px;flex-shrink:0}
+.reservation-list .row-action .action-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(min-width:1450px){.reservation-list .tablewrap th,.reservation-list .tablewrap td{padding-inline:7px}}

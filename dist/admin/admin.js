@@ -51,7 +51,8 @@ function renderAdminList(v,type){
       if(type==="clientes"){
         table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro","Reservas","Acciones"],rows.map(x=>{const action=el("div",null,"row-action");clientActions(action,x,()=>load());return ["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro),Number.isSafeInteger(x.reservas_asociadas)?x.reservas_asociadas:"—",action];}));
       }else{
-        table(area,["Reservation ID / referencia","Cliente","Teléfono","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado","Acciones"],rows.map(x=>{
+        area.classList.add("reservation-list");
+        table(area,["Reserva / ref.","Cliente","Teléfono","Aloj.","Llegada","Salida","Huésp.","Total","Estado","Acciones"],rows.map(x=>{
           const ref=el("div",null,"ref-cell compact-ref");ref.append(el("strong","#"+(x.codigo||x.id)));
           if(x.referencia){const copy=el("button","Copiar ref.","small-action");copy.type="button";copy.title="Copiar referencia completa";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(x.referencia);copy.textContent="Copiada";}catch{openReservationDetails(x);}});ref.append(copy);}
           const action=el("div",null,"row-action"),stateCell=el("div",null,"reservation-state");const state=reservationState(x);stateCell.append(el("span",reservationStateLabel(state),"state-tag state-"+(["pendiente","confirmada","retenida","vencida","cancelada"].includes(state)?state:"other")));
@@ -108,7 +109,7 @@ function iconButton(kind,label,cls){
   const b=el("button",null,cls);b.type="button";
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width","17");svg.setAttribute("height","17");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("aria-hidden","true");
   const paths=kind==="detail"?["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z","M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"]:kind==="trash"?["M4 7h16","M9 7V4h6v3","M6 7l1 14h10l1-14","M10 10v7m4-7v7"]:["M5 5h14v16H5z","M8 3v4m8-4v4M5 10h14","M9 15h6m-6 3h4"];
-  for(const d of paths){const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);svg.append(p);}b.append(svg,document.createTextNode(label));return b;
+  for(const d of paths){const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);svg.append(p);}const actionLabel=el("span",label,"action-label");b.title=label;b.setAttribute("aria-label",label);b.append(svg,actionLabel);return b;
 }
 
 
