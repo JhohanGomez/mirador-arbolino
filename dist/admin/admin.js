@@ -427,10 +427,10 @@ function openReschedule(r,refresh){
  const options=el("div",null,"reschedule-quote"),quoteBtn=financeButton("Consultar disponibilidad y tarifa",quote,"primary"),actions=el("div",null,"booking-actions"),close=financeButton("Volver",()=>{d.d.close();d.d.remove();openBookingEditor(r,refresh);}),save=el("button","Confirmar reagendamiento","primary");
  save.type="submit";save.disabled=true;actions.append(close,save);form.append(quoteBtn,options,actions);let q=null,seq=0,id=crypto.randomUUID(),mode,method,approve;
  function reset(){seq++;q=null;save.disabled=true;options.replaceChildren();msg.textContent="";}entry.addEventListener("change",reset);exit.addEventListener("change",reset);
- function row(label,value){const line=el("div",null,"reschedule-line");line.append(el("span",label),el("strong",financeMoney(value)));options.append(line);}
+ function row(label,value,dimWhenZero=false){const line=el("div",null,"reschedule-line");if(dimWhenZero&&value!=null&&Number(value)===0)line.classList.add("is-zero");line.append(el("span",label),el("strong",financeMoney(value)));options.append(line);}
  async function quote(){if(!entry.value||!exit.value||exit.value<=entry.value){msg.textContent="Introduce fechas válidas.";return;}const current=++seq;save.disabled=true;quoteBtn.disabled=true;options.replaceChildren();msg.textContent="Consultando...";try{
  const result=await request({action:"admin_reschedule",operacion:"cotizar",reserva_id:r.id,id,entrada:entry.value,salida:exit.value});if(current!==seq||!d.d.isConnected)return;q=result;msg.textContent="";
- row("Precio original",q.precio_anterior);row("Nuevo precio",q.total);row("Pagos netos conservados",q.pagado);row("Adicional mínimo para cubrir el 50 %",q.minimo_adicional);row("Excedente a reembolsar",q.reembolso);
+ row("Precio original",q.precio_anterior);row("Nuevo precio",q.total);row("Pagos netos conservados",q.pagado);row("Adicional mínimo para cubrir el 50 %",q.minimo_adicional,true);row("Excedente a reembolsar",q.reembolso,true);
  const payLabel=el("label","Pago adicional (simulado)"),s=el("select");for(const [v,t] of [["minimo","Completar anticipo mínimo"],["total","Pagar el saldo completo"]]){const o=el("option",t);o.value=v;s.append(o);}mode=s;payLabel.append(s);options.append(payLabel);
  const mlabel=el("label","Método simulado"),ms=el("select");for(const m of financeMethods){const o=el("option",m);o.value=m;ms.append(o);}method=ms;mlabel.append(ms);options.append(mlabel);
  const checkLabel=el("label",null,"reschedule-approval"),check=el("input");check.type="checkbox";approve=check;checkLabel.append(check,el("span","Simular aprobación del pago adicional"));options.append(checkLabel);
@@ -517,6 +517,27 @@ function openBlockEditor(refresh){
     catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{save.disabled=close.disabled=false;selector.querySelector("select").disabled=false;}
   });
 }
+
+/* Calendar visual coordinates are independent of availability: nights remain [arrival, departure).
+   An occupied stay is drawn from noon of arrival to noon of checkout, not a full checkout night. */
+function calendarDayIndex(date){return Date.parse(date+"T00:00:00Z")/86400000;}
+function calendarSpan(start,end,weekStart,weekEnd){
+  const first=Math.max(start,weekStart),last=Math.min(end,weekEnd);
+  if(last<=first)return null;
+  return {left:(first-weekStart)/7*100,right:(weekEnd-last)/7*100,start:first===start,end:last===end};
+}
+function calendarTracks(reservations,blocks,accommodations){
+  const items=[];let lane=0;
+  for(const a of accommodations){
+    const stays=reservations.filter(r=>Number(r.alojamiento_id)===Number(a.id)).map(r=>({kind:"stay",record:r,accommodation:a.id,start:calendarDayIndex(r.fecha_entrada)+.5,end:calendarDayIndex(r.fecha_salida)+.5})).sort((x,y)=>x.start-y.start||x.end-y.end||String(x.record.codigo||x.record.id).localeCompare(String(y.record.codigo||y.record.id)));
+    const ends=[];
+    for(const item of stays){let track=ends.findIndex(end=>end<=item.start);if(track<0)track=ends.length;ends[track]=item.end;items.push({...item,lane:lane+track});}
+    lane+=Math.max(1,ends.length);
+    const blocked=blocks.filter(b=>Number(b.alojamiento_id)===Number(a.id)).map(b=>({kind:"block",record:b,accommodation:a.id,start:calendarDayIndex(b.fecha_inicio),end:calendarDayIndex(b.fecha_fin)}));
+    if(blocked.length){for(const item of blocked)items.push({...item,lane});lane++;}
+  }
+  return {items,lanes:Math.max(lane,1)};
+}
 function renderCalendarAdmin(v){
   const toolbar=el("div",null,"cal-toolbar");
   function selector(label,choices,value,change){const l=el("label",label),s=el("select");for(const [k,t] of choices){const o=el("option",t);o.value=k;s.append(o);}s.value=value;s.addEventListener("change",()=>change(s.value));l.append(s);toolbar.append(l);}
@@ -539,7 +560,7 @@ function renderCalendarAdmin(v){
     const dayBlocks=date=>blocks.filter(b=>b.fecha_inicio<=date&&date<b.fecha_fin);
     const names=new Map(data.alojamientos.rows.map(r=>[r.id,r.nombre]));
     const nightRows=all.filter(r=>["confirmada","pendiente","retenida"].includes(reservationState(r)));
-    const dayRows=d=>nightRows.filter(r=>r.fecha_entrada<=d&&d<r.fecha_salida);
+    const dayRows=d=>nightRows.filter(r=>r.fecha_entrada<=d&&d<=r.fecha_salida);
     const grid=el("div",null,"cal-grid");
     function showDate(date){
       calSelected=date;grid.querySelectorAll("button[data-date]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.date===date)));
@@ -551,7 +572,7 @@ function renderCalendarAdmin(v){
         const line=el("article",null,"cal-detail-row"),state=reservationState(r);
         line.append(accommodationBadge(r.alojamiento_id),el("strong"," · #"+(r.codigo||r.id)),
           el("p",r.fecha_entrada+" → "+r.fecha_salida+" · "+r.huespedes+" huéspedes · "+money(r.precio_total)),
-          el("span",(r.fecha_salida===date?"Salida · ":"")+(state==="retenida"?"Retención activa":state),"muted"));
+          el("span",(r.fecha_salida===date?"Check-out · ":r.fecha_entrada===date?"Check-in · ":"Estancia · ")+(state==="retenida"?"Retención activa":state),"muted"));
         line.append(el("p",[r.nombre,r.apellido].filter(Boolean).join(" ")||"—"),el("p",r.telefono||"—","muted"));
         if(state==="retenida")line.append(el("p","Vence: "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short",timeZone:"America/Bogota"}).format(new Date(r.retencion_hasta))+" (Colombia)","muted"));const actions=el("div",null,"booking-actions");bookingActions(actions,r,()=>load());line.append(actions);details.append(line);
       }
@@ -568,15 +589,45 @@ function renderCalendarAdmin(v){
       }
     }
     for(const d of ["L","M","X","J","V","S","D"])grid.append(el("span",d,"cal-week"));
+
     const offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
-    for(let i=0;i<offset;i++)grid.append(el("span",null,"cal-empty"));
-    for(let i=1;i<=days;i++){
-      const date=calMonth+"-"+String(i).padStart(2,"0"),b=el("button",null,"cal-day");
-      b.type="button";b.dataset.date=date;b.setAttribute("aria-pressed",String(calSelected===date));b.setAttribute("aria-label",date+" · "+(dayRows(date).length+dayBlocks(date).length)+" registros");b.append(el("strong",i));
-      for(const id of [1,2]){const rows=dayRows(date).filter(r=>r.alojamiento_id===id);
-        for(const state of ["confirmada","retenida","pendiente"])if(rows.some(r=>reservationState(r)===state)){const bar=el("span",id===1?"Árbol":"Cabaña",(id===1?"tree":"cabin")+" "+(state==="retenida"?"held":state==="pendiente"?"pending":""));bar.title=state;paintAccommodationBar(bar,id,state);b.append(bar);}}
-      for(const block of dayBlocks(date)){const bar=el("span",block.alojamiento_id===1?"Árbol · Bloqueado":"Cabaña · Bloqueada","blocked");bar.title=block.motivo;paintAccommodationBar(bar,block.alojamiento_id,"bloqueado");b.append(bar);}
-      b.addEventListener("click",()=>showDate(date));grid.append(b);
+    const monthStart=calendarDayIndex(calMonth+"-01"),monthEnd=monthStart+days;
+    const accommodations=data.alojamientos.rows.filter(a=>calFilter==="all"||String(a.id)===calFilter);
+    const layout=calendarTracks(nightRows,blocks,accommodations);
+    for(let w=0;w<Math.ceil((offset+days)/7);w++){
+      const weekStart=monthStart-offset+w*7,weekEnd=weekStart+7;
+      const week=el("div",null,"cal-week-row");week.style.setProperty("--cal-lanes",layout.lanes);
+      const dates=[];
+      for(let col=0;col<7;col++){
+        const dayIndex=weekStart+col;
+        if(dayIndex<monthStart||dayIndex>=monthEnd){week.append(el("div",null,"cal-empty"));dates.push(null);continue;}
+        const date=iso(new Date(dayIndex*86400000)),b=el("button",null,"cal-day"),rows=dayRows(date),blocked=dayBlocks(date);
+        b.type="button";b.dataset.date=date;b.setAttribute("aria-pressed",String(calSelected===date));
+        const descriptions=rows.map(r=>[r.nombre,r.apellido].filter(Boolean).join(" ")+" · #"+(r.codigo||r.id)+" · "+(r.fecha_entrada===date?"Check-in":r.fecha_salida===date?"Check-out":"Estancia")+" · "+(names.get(r.alojamiento_id)||"Alojamiento")).concat(blocked.map(x=>"Bloqueo · "+(names.get(x.alojamiento_id)||"Alojamiento")+" · "+x.motivo));
+        b.setAttribute("aria-label",date+" · "+(rows.length+blocked.length)+" registros"+(descriptions.length?" · "+descriptions.join("; "):""));
+        if(descriptions.length)b.title=descriptions.join("\n");
+        b.append(el("strong",dayIndex-monthStart+1));
+        b.addEventListener("click",()=>showDate(date));week.append(b);dates.push(date);
+      }
+      for(const item of layout.items){
+        // Clip to both the displayed week and the displayed month, including partial first/last weeks.
+        const clippedStart=Math.max(item.start,monthStart),clippedEnd=Math.min(item.end,monthEnd);
+        const segment=calendarSpan(clippedStart,clippedEnd,weekStart,weekEnd);if(!segment)continue;
+        const begins=segment.start&&clippedStart===item.start,ends=segment.end&&clippedEnd===item.end;
+        const r=item.record,state=item.kind==="stay"?reservationState(r):"bloqueado";
+        const name=item.kind==="stay"?[r.nombre,r.apellido].filter(Boolean).join(" "):"Bloqueo";
+        const label=item.kind==="stay"?(name||"Reserva")+" · #"+(r.codigo||r.id):"Bloqueo · "+(names.get(item.accommodation)||"Alojamiento");
+        const bar=el("span",label,"cal-booking-bar"+(begins?" is-start":"")+(ends?" is-end":"")+(state==="retenida"?" held":state==="pendiente"?" pending":state==="bloqueado"?" blocked":""));
+        bar.style.setProperty("--cal-lane",item.lane);
+        bar.style.left="calc("+segment.left+"% + "+(begins?2:0)+"px)";
+        bar.style.right="calc("+segment.right+"% + "+(ends?2:0)+"px)";
+        bar.title=label+" · "+(names.get(item.accommodation)||"Alojamiento")+" · "+(item.kind==="stay"?r.fecha_entrada+" → "+r.fecha_salida+" · "+reservationStateLabel(state):r.fecha_inicio+" → "+r.fecha_fin+" · "+r.motivo);
+        // Keep day buttons as the keyboard-accessible controls; the bar also forwards mouse clicks to the day beneath it.
+        bar.setAttribute("aria-hidden","true");paintAccommodationBar(bar,item.accommodation,state);
+        bar.addEventListener("click",e=>{const bounds=week.getBoundingClientRect();const col=Math.max(0,Math.min(6,Math.floor((e.clientX-bounds.left)/bounds.width*7)));if(dates[col])showDate(dates[col]);});
+        week.append(bar);
+      }
+      grid.append(week);
     }
     area.replaceChildren(grid);showDate(calSelected.startsWith(calMonth)?calSelected:calMonth+"-01");
   }).catch(e=>{if(current!==calGeneration||!area.isConnected)return;if(e.status===401){loggedOut();$("status").textContent=e.message;}else area.textContent=e.message;});

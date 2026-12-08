@@ -151,3 +151,24 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
 @media(max-width:720px){.accommodation-palette{left:auto;right:-60px;max-width:min(270px,calc(100vw - 32px))}}
 
 .reschedule-entry{padding:10px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.reschedule-entry .primary{margin:0}.reschedule-entry p{margin:0;flex:1;min-width:170px}.reschedule-quote{margin:12px 0;display:grid;gap:8px}.reschedule-quote label{display:grid;gap:4px;font-size:12px}.reschedule-quote select{padding:8px;font:inherit;color:inherit;background:var(--white);border:1px solid var(--line)}.reschedule-line{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}.reschedule-quote .reschedule-approval{display:flex;align-items:center;gap:8px}.reschedule-approval input{width:auto}.reschedule-history{border-top:1px solid var(--line);margin:10px 0;padding-top:10px}.refund-deadline{display:inline-block;border-radius:6px;padding:4px 7px;background:#e5ebdb;color:#34634b;font-weight:600;white-space:nowrap;font-size:11px}.refund-deadline.urgent,.refund-alert{background:#f4e3de;color:#873e34}.refund-alert{border:1px solid #ca9990;border-radius:8px;padding:10px 14px;font-weight:600}
+
+/* Zero amounts are intentionally subordinate to actionable financial amounts. */
+.reschedule-line.is-zero{opacity:.42}
+.reschedule-line.is-zero strong{font-weight:500}
+/* Week-wide interval overlays: visually continuous, with noon arrival/departure endpoints. */
+.cal-grid{column-gap:0;row-gap:5px}
+.cal-week-row{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-column:1/-1;gap:0;--cal-top:30px;--cal-step:23px;--cal-height:19px;min-width:0}
+.cal-week-row .cal-day,.cal-week-row .cal-empty{min-height:max(84px,calc(var(--cal-top) + var(--cal-lanes)*var(--cal-step) + 6px));min-width:0}
+.cal-week-row .cal-day{border-radius:0;margin:0;padding:6px;position:relative;border:1px solid var(--line);border-right:0}
+.cal-week-row .cal-day:nth-child(7),.cal-week-row .cal-day:has(+.cal-empty){border-right:1px solid var(--line)}
+.cal-week-row .cal-empty{background:transparent}
+.cal-booking-bar{position:absolute;z-index:2;top:calc(var(--cal-top) + var(--cal-lane)*var(--cal-step));height:var(--cal-height);display:block;box-sizing:border-box;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:calc(var(--cal-height) - 2px);font-size:10px;font-weight:600;padding:0 6px;border-radius:0;cursor:pointer;user-select:none;text-align:left}
+.cal-booking-bar.is-start{border-top-left-radius:5px;border-bottom-left-radius:5px}
+.cal-booking-bar.is-end{border-top-right-radius:5px;border-bottom-right-radius:5px}
+.cal-booking-bar.accommodation-calendar-confirmed{background:var(--acc-color);color:var(--acc-ink);border:1px solid transparent}
+.cal-booking-bar.pending{background:#eee9dc;color:#5e614e;border:1px dashed #9b9b8a}
+.cal-booking-bar.held{background:#f4e6b7;color:#715417;border:1px dashed #b18b3b}
+.cal-booking-bar.blocked{background:#e2e4df;color:#484f46;border:1px dashed #8a9285}
+.cal-booking-bar.accommodation-calendar-state{border-top:3px solid var(--acc-color);line-height:calc(var(--cal-height) - 4px)}
+.cal-booking-bar:hover{filter:brightness(.93)}
+@media(max-width:600px){.cal-week-row{--cal-top:24px;--cal-step:18px;--cal-height:15px}.cal-week-row .cal-day,.cal-week-row .cal-empty{min-height:max(64px,calc(var(--cal-top) + var(--cal-lanes)*var(--cal-step) + 4px))}.cal-week-row .cal-day{padding:3px}.cal-booking-bar{font-size:9px;padding:0 3px}}
