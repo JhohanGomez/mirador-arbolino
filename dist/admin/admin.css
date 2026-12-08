@@ -90,3 +90,10 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
 .client-delete-section button{display:inline-flex;align-items:center;gap:7px}
 .client-delete-section .purge-hint{margin:0 0 10px}
 @media(min-width:1450px){.client-list .tablewrap th,.client-list .tablewrap td{padding-inline:7px}.client-list .tablewrap th:first-child,.client-list .tablewrap td:first-child{padding-left:14px}.client-list .tablewrap th:last-child,.client-list .tablewrap td:last-child{padding-right:14px}}
+
+/* Administrative closures, separate from booking records. */
+.cal-day .blocked,.cal-legend .blocked{background:#e2e4df;color:#484f46;border:1px dashed #8a9285}
+.block-detail{border-left:4px solid #8a9285}
+.calendar-type{display:grid;gap:6px;margin:12px 0;font-size:12px}
+.calendar-type select,.booking-fields textarea{width:100%;padding:10px;border:1px solid var(--line);background:transparent;font:inherit;color:inherit;min-width:0}
+.booking-fields textarea{resize:vertical}

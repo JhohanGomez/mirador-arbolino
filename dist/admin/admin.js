@@ -220,7 +220,7 @@ function bookingActions(parent,r,refresh){
     catch(e){if(e.status===401)loggedOut();$("status").textContent=e.message;}finally{remove.disabled=false;}
   });parent.append(edit,remove);
 }
-function openBookingEditor(r,refresh){
+function openBookingEditor(r,refresh,calendarAdd=false){
   if(document.querySelector("dialog.booking-dialog"))return;
   const d=el("dialog",null,"booking-dialog"),form=el("form",null,"booking-form"),fields=el("div",null,"booking-fields"),msg=el("p",null,"rate-status");msg.setAttribute("role","status");
   const heading=el("h2",r?"Editar reserva #"+(r.codigo||r.id):"Agregar reserva");
@@ -250,6 +250,7 @@ function openBookingEditor(r,refresh){
   [acc,ent,sal].forEach(i=>i.addEventListener("change",estimate));estimate();
   const buttons=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button",r?"Guardar cambios":"Crear reserva","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());buttons.append(close,save);
   form.append(heading,el("p",r?"Las correcciones de datos personales se aplican al perfil del cliente y sus reservas. Cambiar alojamiento o fechas recalcula el precio.":"Reserva manual confirmada administrativamente; no implica que se haya recibido un pago.","muted"),fields,total,msg,buttons);
+  if(calendarAdd&&!r){const selector=calendarTypeSelector("reserva",()=>{d.close();d.remove();openBlockEditor(refresh);});form.insertBefore(selector,fields);heading.textContent="Agregar al calendario";}
   d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
   const solicitud=crypto.randomUUID();
   form.addEventListener("submit",async e=>{
@@ -265,6 +266,36 @@ function openBookingEditor(r,refresh){
   });
 }
 
+
+function calendarTypeSelector(value,onChange){
+  const l=el("label","Tipo de registro","calendar-type"),s=el("select");
+  for(const [id,label] of [["reserva","Reserva de cliente"],["bloqueo","Bloqueo de fechas"]]){const o=el("option",label);o.value=id;s.append(o);}s.value=value;s.addEventListener("change",()=>onChange(s.value));l.append(s);return l;
+}
+function openBlockEditor(refresh){
+  if(document.querySelector("dialog.booking-dialog"))return;
+  const d=el("dialog",null,"booking-dialog"),form=el("form",null,"booking-form"),fields=el("div",null,"booking-fields"),msg=el("p",null,"rate-status");msg.setAttribute("role","status");
+  function field(label,control){const l=el("label",label);l.append(control);fields.append(l);return control;}
+  function select(label,values,selected){const s=el("select");for(const [v,t] of values){const o=el("option",t);o.value=String(v);s.append(o);}s.value=String(selected);return field(label,s);}
+  const acc=select("Alojamiento",data.alojamientos.rows.map(x=>[x.id,x.nombre]),calFilter==="all"?1:Number(calFilter));
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),first=calSelected>=today?calSelected:today;
+  const next=new Date(first+"T00:00:00Z");next.setUTCDate(next.getUTCDate()+1);
+  const ent=field("Desde (incluido)",el("input")),sal=field("Hasta (día disponible)",el("input"));
+  ent.type=sal.type="date";ent.required=sal.required=true;ent.min=today;ent.value=first;sal.value=iso(next);
+  const reason=select("Motivo",["Mantenimiento","Uso personal","Remodelación","Otro"].map(x=>[x,x]),"Mantenimiento");
+  const notes=field("Observaciones (opcional)",el("textarea"));notes.maxLength=500;notes.rows=3;notes.placeholder="Información interna";
+  const selector=calendarTypeSelector("bloqueo",()=>{d.close();d.remove();openBookingEditor(null,refresh,true);});
+  const actions=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button","Bloquear fechas","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());actions.append(close,save);
+  form.append(el("h2","Agregar al calendario"),selector,el("p","No se creará una reserva, cliente ni importe. La fecha final vuelve a estar disponible.","muted"),fields,msg,actions);
+  d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.addEventListener("cancel",e=>{if(save.disabled)e.preventDefault();});d.showModal();
+  const id=crypto.randomUUID();
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();if(save.disabled||!form.reportValidity())return;
+    if(sal.value<=ent.value){msg.textContent="La fecha final debe ser posterior al inicio.";return;}
+    save.disabled=close.disabled=true;selector.querySelector("select").disabled=true;msg.textContent="Guardando...";
+    try{await request({action:"admin_block",operacion:"crear",id,alojamiento:Number(acc.value),inicio:ent.value,fin:sal.value,motivo:reason.value,observaciones:notes.value.trim()});calMonth=ent.value.slice(0,7);calSelected=ent.value;d.close();await refresh();$("status").textContent="Fechas bloqueadas correctamente.";}
+    catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{save.disabled=close.disabled=false;selector.querySelector("select").disabled=false;}
+  });
+}
 function renderCalendarAdmin(v){
   const toolbar=el("div",null,"cal-toolbar");
   function selector(label,choices,value,change){const l=el("label",label),s=el("select");for(const [k,t] of choices){const o=el("option",t);o.value=k;s.append(o);}s.value=value;s.addEventListener("change",()=>change(s.value));l.append(s);toolbar.append(l);}
@@ -274,16 +305,17 @@ function renderCalendarAdmin(v){
   prev.addEventListener("click",()=>shiftMonth(-1));next.addEventListener("click",()=>shiftMonth(1));today.addEventListener("click",()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));calMonth=p.year+"-"+p.month;calSelected=calMonth+"-"+p.day;render();});
   const [y,m]=calMonth.split("-").map(Number),first=new Date(Date.UTC(y,m-1,1));
   const title=el("h2",new Intl.DateTimeFormat("es-CO",{month:"long",year:"numeric",timeZone:"UTC"}).format(first));
-  const add=el("button","+ Agregar reserva","primary");add.type="button";add.addEventListener("click",()=>openBookingEditor(null,()=>load()));toolbar.append(add);
+  const add=el("button","+ Agregar al calendario","primary");add.type="button";add.addEventListener("click",()=>openBookingEditor(null,()=>load(),true));toolbar.append(add);
   nav.append(prev,title,next,today);v.append(toolbar,nav);
-  const legend=el("div",null,"cal-legend");for(const [cls,label] of [["tree","Casa del Árbol"],["cabin","La Cabaña"],["pending","Pendiente"],["held","Retención activa"]])legend.append(el("span",label,cls));v.append(legend);
+  const legend=el("div",null,"cal-legend");for(const [cls,label] of [["tree","Casa del Árbol"],["cabin","La Cabaña"],["pending","Pendiente"],["held","Retención activa"],["blocked","Bloqueo administrativo"]])legend.append(el("span",label,cls));v.append(legend);
   const area=el("div",null,"cal-area"),details=el("div",null,"cal-details");v.append(area,details);area.textContent="Cargando calendario...";
   const current=++calGeneration;
   const query="?"+new URLSearchParams({action:"admin_calendar",mes:calMonth,alojamiento:calFilter});
   request(null,query).then(payload=>{
     if(current!==calGeneration||tab!=="calendario"||!area.isConnected)return;
-    const all=payload.reservas;
-    if(!Array.isArray(all))throw Error("Respuesta inválida del calendario.");
+    const all=payload.reservas,blocks=payload.bloqueos;
+    if(!Array.isArray(all)||!Array.isArray(blocks))throw Error("Respuesta inválida del calendario.");
+    const dayBlocks=date=>blocks.filter(b=>b.fecha_inicio<=date&&date<b.fecha_fin);
     const names=new Map(data.alojamientos.rows.map(r=>[r.id,r.nombre]));
     const nightRows=all.filter(r=>["confirmada","pendiente","retenida"].includes(reservationState(r)));
     const dayRows=d=>nightRows.filter(r=>r.fecha_entrada<=d&&d<r.fecha_salida);
@@ -292,7 +324,8 @@ function renderCalendarAdmin(v){
       calSelected=date;grid.querySelectorAll("button[data-date]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.date===date)));
       details.replaceChildren(el("h2",new Intl.DateTimeFormat("es-CO",{dateStyle:"full",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z"))));
       const rows=all.filter(r=>(r.fecha_entrada<=date&&date<r.fecha_salida)||r.fecha_salida===date);
-      if(!rows.length)details.append(el("p","Sin registros en esta fecha.","muted"));
+      const blocked=dayBlocks(date);
+      if(!rows.length&&!blocked.length)details.append(el("p","Sin registros en esta fecha.","muted"));
       for(const r of rows){
         const line=el("article",null,"cal-detail-row"),state=reservationState(r);
         line.append(el("strong",(names.get(r.alojamiento_id)||"Alojamiento "+r.alojamiento_id)+" · #"+(r.codigo||r.id)),
@@ -301,15 +334,27 @@ function renderCalendarAdmin(v){
         line.append(el("p",[r.nombre,r.apellido].filter(Boolean).join(" ")||"—"),el("p",r.telefono||"—","muted"));
         if(state==="retenida")line.append(el("p","Vence: "+new Intl.DateTimeFormat("es-CO",{dateStyle:"short",timeStyle:"short",timeZone:"America/Bogota"}).format(new Date(r.retencion_hasta))+" (Colombia)","muted"));const actions=el("div",null,"booking-actions");bookingActions(actions,r,()=>load());line.append(actions);details.append(line);
       }
+      for(const b of blocked){
+        const line=el("article",null,"cal-detail-row block-detail"),actions=el("div",null,"booking-actions"),release=iconButton("trash","Liberar fechas","danger-action"),msg=el("p",null,"purge-message");msg.setAttribute("role","status");
+        line.append(el("strong",(names.get(b.alojamiento_id)||"Alojamiento")+" · Bloqueo administrativo"),el("p",dateDisplay(b.fecha_inicio)+" → "+dateDisplay(b.fecha_fin)+" (fin no incluido)"),el("p",b.motivo));
+        if(b.observaciones)line.append(el("p",b.observaciones,"muted"));
+        release.addEventListener("click",async()=>{
+          if(!window.confirm("¿Liberar las fechas de este bloqueo? Volverán a estar disponibles si no hay otra restricción."))return;
+          release.disabled=true;try{await request({action:"admin_block",operacion:"liberar",id:b.id});await load();$("status").textContent="Bloqueo liberado correctamente.";}
+          catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{release.disabled=false;}
+        });
+        actions.append(release);line.append(actions,msg);details.append(line);
+      }
     }
     for(const d of ["L","M","X","J","V","S","D"])grid.append(el("span",d,"cal-week"));
     const offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
     for(let i=0;i<offset;i++)grid.append(el("span",null,"cal-empty"));
     for(let i=1;i<=days;i++){
       const date=calMonth+"-"+String(i).padStart(2,"0"),b=el("button",null,"cal-day");
-      b.type="button";b.dataset.date=date;b.setAttribute("aria-pressed",String(calSelected===date));b.setAttribute("aria-label",date+" · "+dayRows(date).length+" registros");b.append(el("strong",i));
+      b.type="button";b.dataset.date=date;b.setAttribute("aria-pressed",String(calSelected===date));b.setAttribute("aria-label",date+" · "+(dayRows(date).length+dayBlocks(date).length)+" registros");b.append(el("strong",i));
       for(const id of [1,2]){const rows=dayRows(date).filter(r=>r.alojamiento_id===id);
         for(const state of ["confirmada","retenida","pendiente"])if(rows.some(r=>reservationState(r)===state)){const bar=el("span",id===1?"Árbol":"Cabaña",(id===1?"tree":"cabin")+" "+(state==="retenida"?"held":state==="pendiente"?"pending":""));bar.title=state;b.append(bar);}}
+      for(const block of dayBlocks(date)){const bar=el("span",block.alojamiento_id===1?"Árbol · Bloqueado":"Cabaña · Bloqueada","blocked");bar.title=block.motivo;b.append(bar);}
       b.addEventListener("click",()=>showDate(date));grid.append(b);
     }
     area.replaceChildren(grid);showDate(calSelected.startsWith(calMonth)?calSelected:calMonth+"-01");

@@ -74,7 +74,7 @@ async function previewBooking(request,env,body) {
       p_version_privacidad:"privacidad-preview-2026-12-01-dob",p_dob:dob})});
   const data=await response.json().catch(()=>null);
   if(!response.ok){
-    if(data?.code==="23P01")return reply({error:"Las fechas ya están ocupadas o retenidas.",code:"FECHAS_NO_DISPONIBLES"},409);
+    if(data?.code==="23P01")return reply({error:"Las fechas ya están ocupadas, retenidas o bloqueadas.",code:"FECHAS_NO_DISPONIBLES"},409);
     if(data?.message==="TARIFA_ACTUALIZADA")return reply({error:"La tarifa cambió. Actualiza la página y revisa el nuevo total.",code:"TARIFA_ACTUALIZADA"},409);
     if(["RETENCION_VENCIDA","SOLICITUD_NO_ACTIVA","SOLICITUD_REUTILIZADA"].includes(data?.message))return reply({error:"La solicitud anterior ya no es válida. Selecciona nuevamente las fechas.",code:data.message},409);
     if(data?.message==="EDAD_INVALIDA")return reply({error:"Debes tener al menos 18 años."},400);
@@ -121,6 +121,35 @@ async function unifiedQuery(env,token,params){
   if(!result||!Array.isArray(result.rows)||!Number.isSafeInteger(result.total)||result.total<0)throw Error("Invalid database response");
   return result;
 }
+
+async function adminBlockAction(request,env,body){
+  if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {operacion,id,alojamiento,inicio,fin,motivo,observaciones}=body;
+  if(!["crear","liberar"].includes(operacion)||typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({error:"Solicitud inválida."},400);
+  if(operacion==="crear"&&(![1,2].includes(alojamiento)||!validDate(inicio)||!validDate(fin)||fin<=inicio||!["Mantenimiento","Uso personal","Remodelación","Otro"].includes(motivo)||typeof observaciones!=="string"||observaciones.length>500))return reply({error:"Revisa los datos del bloqueo."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_bloqueo",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p:{operacion,id,alojamiento,inicio,fin,motivo,observaciones}})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok){
+    if(result?.code==="23P01")return reply({error:"Las fechas se cruzan con una reserva o bloqueo existente."},409);
+    if(result?.message==="BLOQUEO_NO_ENCONTRADO")return reply({error:"El bloqueo ya no está activo. Actualiza el calendario."},409);
+    if(result?.code==="22023")return reply({error:"Revisa las fechas: hasta 365 noches, dentro de los próximos 730 días."},400);
+    return reply({error:"No se pudo completar la operación."},502);
+  }
+  if(result?.id!==id||result?.activo!==(operacion==="crear"))return reply({error:"No se pudo verificar el resultado."},502);
+  return reply(result);
+}
+async function calendarBlocks(env,token,mes,filter){
+  const [year,month]=mes.split("-").map(Number),end=new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
+  const url=new URL("/rest/v1/bloqueos",env.SUPABASE_URL);
+  url.searchParams.set("select","id,alojamiento_id,fecha_inicio,fecha_fin,motivo,observaciones");
+  url.searchParams.set("activo","eq.true");url.searchParams.set("fecha_inicio","lt."+end);url.searchParams.set("fecha_fin","gt."+mes+"-01");url.searchParams.set("order","fecha_inicio.asc");url.searchParams.set("limit","1000");
+  if(filter!=="all")url.searchParams.set("alojamiento_id","eq."+filter);
+  const res=await fetch(url,{headers:authHeaders(env,token)});
+  if(!res.ok)throw Error("Block query failed");
+  const rows=await res.json();if(!Array.isArray(rows)||rows.length>=1000)throw Error("Invalid blocks");return rows;
+}
 async function adminCalendar(request,env,token) {
   if(!previewAllowed(request))return reply({error:"Calendario disponible solo en Preview."},403);
   if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
@@ -129,7 +158,7 @@ async function adminCalendar(request,env,token) {
   if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes)||!["all","1","2"].includes(filter))return reply({error:"Parámetros inválidos."},400);
   const result=await unifiedQuery(env,token,{p_tipo:"calendario",p_buscar:"",p_mes:mes+"-01",p_estado:null,p_alojamiento:filter==="all"?null:Number(filter),p_pagina:1});
   if(result.total>result.rows.length)return reply({error:"Demasiadas reservas. Filtra por alojamiento."},422);
-  return reply({reservas:result.rows,mes});
+  return reply({reservas:result.rows,bloqueos:await calendarBlocks(env,token,mes,filter),mes});
 }
 async function adminListAction(request,env,body) {
   if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
@@ -239,6 +268,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="admin_block") return await adminBlockAction(request,env,body);
       if(body?.action==="admin_purge_booking") return await adminPurgeBooking(request,env,body);
       if(body?.action==="admin_client") return await adminClientAction(request,env,body);
       if(body?.action==="admin_save_booking") return await adminSaveBooking(request,env,body);
