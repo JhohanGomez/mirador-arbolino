@@ -2067,7 +2067,7 @@
       #checkout-dialog #test-booking-result{margin:0;border:0;border-radius:0;padding:18px 24px 24px}
       #checkout-reopen[hidden]{display:none!important}
       @media(max-width:480px){#checkout-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 18px);border-radius:10px}.checkout-modal-toolbar{padding:10px 14px}.checkout-close-note{margin:10px 15px 0}#checkout-feedback:not(:empty){margin:10px 15px 0}#checkout-dialog #test-booking-result{padding:15px}}
-      @media print{html.checkout-modal-open,html.checkout-modal-open body{overflow:visible!important}body:has(#checkout-dialog[open]) *{visibility:hidden}#checkout-dialog[open],#checkout-dialog[open] *{visibility:visible}#checkout-dialog[open]{position:absolute!important;inset:0!important;margin:0!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;background:#fff!important;box-shadow:none!important;border:0!important}#checkout-dialog::backdrop{background:transparent!important;backdrop-filter:none!important}#checkout-dialog .checkout-modal-toolbar,#checkout-dialog .checkout-close-note,#checkout-dialog .checkout-button,#checkout-feedback{display:none!important}}
+
 
       /* Approved payment: botanical confirmation, keeping all amounts server-derived. */
       #checkout-dialog.checkout-confirmed .checkout-modal-toolbar{background:#faf9f4;border-bottom:0}
@@ -2096,7 +2096,28 @@
       @keyframes checkout-success-in{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
       @media(prefers-reduced-motion:reduce){.checkout-success-check{animation:none}}
       @media(max-width:480px){#checkout-dialog.checkout-confirmed #test-booking-result{padding:0 15px 15px}.checkout-success-hero{margin:0 -15px;min-height:100px}.checkout-success-check{width:82px;height:82px}.checkout-success-summary div{font-size:12px}.checkout-success-actions{gap:7px}}
-      @media print{.checkout-success-hero{min-height:80px}.checkout-success-landscape{display:none}.checkout-success-check{width:70px;height:70px}.checkout-receipt-details{display:block}.checkout-success-note{color:#333}}
+
+      /* A dedicated document, not a hidden copy of the website or its modal. */
+      #receipt-print-sheet{display:none}
+      @page{size:A4 portrait;margin:14mm}
+      @media print{
+        html.receipt-printing,html.receipt-printing body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;scroll-behavior:auto!important}
+        html.receipt-printing body>*:not(#receipt-print-sheet){display:none!important}
+        html.receipt-printing #receipt-print-sheet{display:block!important;position:static!important;box-sizing:border-box;width:100%;margin:0;padding:0;color:#193a2c;background:#fff;font:11pt/1.45 Arial,sans-serif;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        #receipt-print-sheet *{box-sizing:border-box;visibility:visible}
+        #receipt-print-sheet .receipt-brand{font-family:Georgia,serif;font-size:23pt;margin:0;color:#193a2c}
+        #receipt-print-sheet .receipt-tagline{font-size:9pt;letter-spacing:1px;color:#647060;margin:2mm 0 7mm}
+        #receipt-print-sheet .receipt-kicker{font-size:9pt;text-transform:uppercase;letter-spacing:1px;color:#647060;margin:0 0 2mm}
+        #receipt-print-sheet h1{font:600 19pt/1.2 Arial,sans-serif;margin:0 0 4mm;color:#193a2c}
+        #receipt-print-sheet .receipt-status{border:1px solid #b5c5a5;background:#e6ecd9;padding:3mm 4mm;margin:0 0 6mm;border-radius:2mm;font-weight:600}
+        #receipt-print-sheet dl{margin:0}
+        #receipt-print-sheet .receipt-row{display:flex;align-items:baseline;justify-content:space-between;gap:6mm;border-bottom:1px solid #d5dccb;padding:3mm 0;break-inside:avoid}
+        #receipt-print-sheet dt{color:#526356;flex-shrink:0}
+        #receipt-print-sheet dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere;min-width:0}
+        #receipt-print-sheet .receipt-reference dd{font-size:9pt;font-weight:400}
+        #receipt-print-sheet .receipt-paid{background:#e2ebcc;padding:3mm 4mm;border:0;border-radius:2mm;margin-top:3mm;font-weight:700}
+        #receipt-print-sheet .receipt-note{font-size:9pt;color:#526356;border-top:1px solid #c5cabb;padding-top:4mm;margin:7mm 0 0}
+      }
     </style>
   </head>
   <body>
@@ -3451,7 +3472,7 @@
       function openCheckoutModal(){if(!checkoutSession)return;checkoutReopen.hidden=false;if(!checkoutDialog.open){checkoutDialog.showModal();document.documentElement.classList.add("checkout-modal-open");checkoutDialog.scrollTop=0;checkoutClose.focus({preventScroll:true});}}
       function closeCheckoutModal(){if(checkoutDialog.open)checkoutDialog.close();}
       checkoutClose.addEventListener("click",closeCheckoutModal);
-      checkoutDialog.addEventListener("close",()=>{document.documentElement.classList.remove("checkout-modal-open");checkoutReopen.hidden=!checkoutSession;if(checkoutSession)checkoutReopen.focus({preventScroll:true});});
+      checkoutDialog.addEventListener("close",()=>{if(receiptPrinting||checkoutDialog.open)return;document.documentElement.classList.remove("checkout-modal-open");checkoutReopen.hidden=!checkoutSession;if(checkoutSession)checkoutReopen.focus({preventScroll:true});});
       checkoutReopen.addEventListener("click",()=>{openCheckoutModal();checkoutCall();});
       function saveCheckout(session){checkoutSession=session;checkoutReopen.hidden=!session;if(!session)closeCheckoutModal();try{if(session)sessionStorage.setItem(checkoutKey,JSON.stringify(session));else sessionStorage.removeItem(checkoutKey);}catch{}}
       function checkoutElement(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(cls)node.className=cls;return node;}
@@ -3493,6 +3514,36 @@
         if(!checkoutBusy&&Date.parse(checkoutState.retencion_hasta)>Date.now()+checkoutClockOffset)checkoutPoll=setTimeout(()=>checkoutCall(),checkoutState.intento?.estado==="pendiente"?5000:15000);
       }
 
+
+      let receiptPrinting=false;
+      function printReservationReceipt(){
+        const d=checkoutState;
+        if(receiptPrinting||!d||d.prueba!==true||d.estado!=="confirmada")return;
+        const article=checkoutElement("article",null);article.id="receipt-print-sheet";
+        article.append(checkoutElement("p","Mirador Arbolino","receipt-brand"),checkoutElement("p","Un refugio entre las ramas","receipt-tagline"),checkoutElement("p","Entorno de prueba","receipt-kicker"),checkoutElement("h1","Comprobante de reserva"));
+        article.append(checkoutElement("p",Number(d.pagado)>0?"Reserva confirmada · Pago simulado registrado":"Reserva confirmada · Sin pago registrado","receipt-status"));
+        const list=checkoutElement("dl");
+        const values=[["Reserva",d.codigo||"Confirmada"],["Referencia",d.referencia,"receipt-reference"],["Alojamiento",Number(d.alojamiento)===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Valor total",bookingMoney.format(Number(d.total))],["Total pagado (simulado)",bookingMoney.format(Number(d.pagado)),"receipt-paid"],["Saldo pendiente",bookingMoney.format(Number(d.saldo))]];
+        for(const [label,value,cls] of values){const row=checkoutElement("div",null,"receipt-row"+(cls?" "+cls:""));row.append(checkoutElement("dt",label),checkoutElement("dd",value));list.append(row);}
+        article.append(list,checkoutElement("p","Comprobante de prueba. No acredita un pago real ni constituye una factura. No se ha enviado un correo de confirmación.","receipt-note"));
+        const hadModal=checkoutDialog.open,scroll=checkoutDialog.scrollTop;
+        receiptPrinting=true;
+        document.body.append(article);
+        document.documentElement.classList.add("receipt-printing");
+        document.documentElement.classList.remove("checkout-modal-open");
+        // Remove the native dialog from the top layer; print only the direct body child.
+        if(hadModal)checkoutDialog.close();
+        const restore=()=>{
+          if(!receiptPrinting)return;
+          receiptPrinting=false;
+          article.remove();
+          document.documentElement.classList.remove("receipt-printing");
+          window.removeEventListener("afterprint",restore);
+          if(hadModal&&checkoutSession){openCheckoutModal();checkoutDialog.scrollTop=scroll;}
+        };
+        window.addEventListener("afterprint",restore,{once:true});
+        try{window.print();}catch(e){restore();const feedback=document.querySelector("#checkout-feedback");feedback.textContent="No se pudo abrir la impresión. Inténtalo nuevamente.";}
+      }
       function renderCheckoutSuccess(root,d){
         const hero=checkoutElement("div",null,"checkout-success-hero");
         // Decorative vector artwork, independent of the reservation data.
@@ -3505,7 +3556,7 @@
         const values=[["Reserva",d.codigo||"Confirmada"],["Alojamiento",Number(d.alojamiento)===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Valor total",bookingMoney.format(Number(d.total))],["Total pagado (simulado)",bookingMoney.format(Number(d.pagado)),"checkout-total-row"],["Saldo pendiente",bookingMoney.format(Number(d.saldo)),Number(d.saldo)===0?"checkout-zero-row":""]];
         for(const [label,value,cls] of values){const row=checkoutElement("div",null,cls);row.append(checkoutElement("dt",label),checkoutElement("dd",value));summary.append(row);}
         const actions=checkoutElement("div",null,"checkout-success-actions"),details=checkoutElement("details",null,"checkout-receipt-details"),detailsTitle=checkoutElement("summary","Detalles y comprobante de mi reserva");
-        const reference=checkoutElement("p","Referencia: "+d.referencia,"checkout-receipt-reference");details.append(detailsTitle,reference,checkoutButton("Imprimir comprobante de prueba",()=>window.print()));
+        const reference=checkoutElement("p","Referencia: "+d.referencia,"checkout-receipt-reference");details.append(detailsTitle,reference,checkoutButton("Imprimir comprobante de prueba",printReservationReceipt));
         const view=checkoutButton("Ver mi reserva",()=>{details.open=true;details.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});detailsTitle.focus({preventScroll:true});},"primary");
         const home=checkoutButton("Volver al inicio",()=>{closeCheckoutModal();window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});
         actions.append(view,home);
@@ -3546,7 +3597,7 @@
           root.append(checkoutButton("Consultar estado",()=>checkoutCall()));
         }else{
           if(d.estado==="confirmada"){
-            const receipt=checkoutButton("Imprimir comprobante de prueba",()=>window.print(),"primary");root.append(receipt);
+            const receipt=checkoutButton("Imprimir comprobante de prueba",printReservationReceipt,"primary");root.append(receipt);
           }
           root.append(checkoutButton("Iniciar otra reserva de prueba",()=>{stopCheckoutTimers();saveCheckout(null);checkoutState=null;checkoutUncertain=null;bookingRequest=null;root.hidden=true;root.replaceChildren();checkoutNotice("");cargarDisponibilidad();}));
         }
