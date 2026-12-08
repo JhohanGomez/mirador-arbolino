@@ -2068,6 +2068,35 @@
       #checkout-reopen[hidden]{display:none!important}
       @media(max-width:480px){#checkout-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 18px);border-radius:10px}.checkout-modal-toolbar{padding:10px 14px}.checkout-close-note{margin:10px 15px 0}#checkout-feedback:not(:empty){margin:10px 15px 0}#checkout-dialog #test-booking-result{padding:15px}}
       @media print{html.checkout-modal-open,html.checkout-modal-open body{overflow:visible!important}body:has(#checkout-dialog[open]) *{visibility:hidden}#checkout-dialog[open],#checkout-dialog[open] *{visibility:visible}#checkout-dialog[open]{position:absolute!important;inset:0!important;margin:0!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;background:#fff!important;box-shadow:none!important;border:0!important}#checkout-dialog::backdrop{background:transparent!important;backdrop-filter:none!important}#checkout-dialog .checkout-modal-toolbar,#checkout-dialog .checkout-close-note,#checkout-dialog .checkout-button,#checkout-feedback{display:none!important}}
+
+      /* Approved payment: botanical confirmation, keeping all amounts server-derived. */
+      #checkout-dialog.checkout-confirmed .checkout-modal-toolbar{background:#faf9f4;border-bottom:0}
+      #checkout-dialog.checkout-confirmed .checkout-close-note{display:none}
+      #checkout-dialog.checkout-confirmed #test-booking-result{padding:0 24px 24px;gap:12px}
+      .checkout-success-hero{position:relative;display:grid;place-items:center;min-height:122px;margin:0 -24px;overflow:hidden}
+      .checkout-success-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+      .checkout-success-check{position:relative;width:96px;height:96px;animation:checkout-success-in .35s ease-out both}
+      #test-booking-result h3.checkout-success-title{font-family:"DM Sans",sans-serif;font-size:clamp(23px,3.8vw,33px);font-weight:650;line-height:1.15;letter-spacing:-.03em;text-align:center;margin:0;color:#193a2c}
+      #test-booking-result .checkout-success-banner{margin:0;padding:11px 14px;border-left:3px solid #a9bd7a;border-radius:4px;background:#e6ecd9;color:#344a3b;text-align:center;font-size:15px;font-weight:600;line-height:1.4}
+      #test-booking-result .checkout-success-message{margin:0 auto 5px;text-align:center;max-width:460px;color:#5d6a5e;font-size:13px;line-height:1.6}
+      .checkout-success-summary{margin:4px 0}
+      .checkout-success-summary div{padding:7px 0}
+      .checkout-success-summary .checkout-total-row{margin-top:5px;padding:10px 12px;background:#e2ebcc;border:0;border-radius:7px;color:#193a2c}
+      .checkout-success-summary .checkout-total-row dt,.checkout-success-summary .checkout-total-row dd{font-weight:700;color:#193a2c}
+      .checkout-success-summary .checkout-zero-row{opacity:.55}
+      .checkout-success-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      #test-booking-result .checkout-success-actions .checkout-button{width:100%;font-weight:600;padding:12px 8px;transition:background .18s ease}
+      #test-booking-result .checkout-success-actions .checkout-button.primary:hover{background:#34634b}
+      #test-booking-result .checkout-success-actions .checkout-button:not(.primary):hover{background:#e8eddc}
+      .checkout-receipt-details{border:1px solid #d5dccb;border-radius:6px;padding:8px 12px;font-size:12px;color:#465c4d}
+      .checkout-receipt-details summary{cursor:pointer;font-weight:600}
+      .checkout-receipt-reference{overflow-wrap:anywhere}
+      #test-booking-result .checkout-success-note{font-size:11px;line-height:1.5;color:#68736e;text-align:center;margin:0}
+      #test-booking-result .checkout-restart{border:0;background:transparent;padding:4px;text-decoration:underline;font-size:12px;color:#5c6e5f}
+      @keyframes checkout-success-in{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+      @media(prefers-reduced-motion:reduce){.checkout-success-check{animation:none}}
+      @media(max-width:480px){#checkout-dialog.checkout-confirmed #test-booking-result{padding:0 15px 15px}.checkout-success-hero{margin:0 -15px;min-height:100px}.checkout-success-check{width:82px;height:82px}.checkout-success-summary div{font-size:12px}.checkout-success-actions{gap:7px}}
+      @media print{.checkout-success-hero{min-height:80px}.checkout-success-landscape{display:none}.checkout-success-check{width:70px;height:70px}.checkout-receipt-details{display:block}.checkout-success-note{color:#333}}
     </style>
   </head>
   <body>
@@ -3463,14 +3492,38 @@
         };update();
         if(!checkoutBusy&&Date.parse(checkoutState.retencion_hasta)>Date.now()+checkoutClockOffset)checkoutPoll=setTimeout(()=>checkoutCall(),checkoutState.intento?.estado==="pendiente"?5000:15000);
       }
+
+      function renderCheckoutSuccess(root,d){
+        const hero=checkoutElement("div",null,"checkout-success-hero");
+        // Decorative vector artwork, independent of the reservation data.
+        hero.innerHTML='<svg class="checkout-success-landscape" viewBox="0 0 600 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="checkout-mist" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#faf9f4" stop-opacity="0"/><stop offset="1" stop-color="#faf9f4"/></linearGradient><g id="checkout-pine"><path d="M0 -25L-9 -9H-5L-13 3H-7L-16 15H16L7 3H13L5 -9H9Z"/><path d="M-1 13H1V20H-1Z"/></g></defs><path d="M0 65Q45 49 90 61T174 45Q220 29 262 58T351 69Q397 56 442 68T527 39Q571 26 600 40V145H0Z" fill="#dfe4d2"/><path d="M0 91Q45 68 92 87T179 80Q220 59 275 94T371 84Q422 65 466 84T550 59L600 69V145H0Z" fill="#c6d0b1" opacity=".8"/><g fill="#a5b68f" opacity=".54"><use href="#checkout-pine" transform="translate(18 108) scale(.8)"/><use href="#checkout-pine" transform="translate(48 113) scale(.55)"/><use href="#checkout-pine" transform="translate(82 106) scale(.85)"/><use href="#checkout-pine" transform="translate(116 119) scale(.65)"/><use href="#checkout-pine" transform="translate(462 116) scale(.65)"/><use href="#checkout-pine" transform="translate(499 105) scale(.9)"/><use href="#checkout-pine" transform="translate(533 113) scale(.7)"/><use href="#checkout-pine" transform="translate(573 100)"/></g><rect width="600" height="145" fill="url(#checkout-mist)"/><g transform="translate(590 -12) rotate(15)" fill="#a4b181" opacity=".75"><path d="M0 0Q-40 24 -106 63" fill="none" stroke="#8c9b73" stroke-width="1.5"/><path d="M-24 16Q-57 -2 -54 26Q-37 34 -24 16ZM-43 29Q-10 9 -10 42Q-28 45 -43 29ZM-63 40Q-91 21 -94 44Q-79 54 -63 40ZM-78 49Q-48 38 -53 65Q-68 68 -78 49ZM-98 59Q-124 44 -126 69Q-111 73 -98 59Z"/></g></svg><svg class="checkout-success-check" viewBox="0 0 96 96" aria-hidden="true"><g fill="none" stroke="#96aa6e" stroke-width="3" stroke-linecap="round"><path d="M48 4v7M34 7l4 6M62 7l-4 6"/></g><circle cx="48" cy="55" r="37" fill="#d6e2bf"/><path d="m31 55 11 11 24-25" fill="none" stroke="#193a2c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        const heading=checkoutElement("h3","¡Gracias por reservar con nosotros!","checkout-success-title");heading.id="checkout-title";
+        const banner=checkoutElement("p","Tu pago ha sido confirmado correctamente.","checkout-success-banner");
+        const message=checkoutElement("p","En la versión definitiva recibirás un correo con la confirmación de tu reserva y la información importante de tu estadía.","checkout-success-message");
+        const note=checkoutElement("p","Entorno de prueba · No se ha cobrado dinero real ni se ha enviado un correo. Las confirmaciones por correo se habilitarán más adelante.","checkout-success-note");
+        const summary=checkoutElement("dl",null,"checkout-summary checkout-success-summary");
+        const values=[["Reserva",d.codigo||"Confirmada"],["Alojamiento",Number(d.alojamiento)===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Valor total",bookingMoney.format(Number(d.total))],["Total pagado (simulado)",bookingMoney.format(Number(d.pagado)),"checkout-total-row"],["Saldo pendiente",bookingMoney.format(Number(d.saldo)),Number(d.saldo)===0?"checkout-zero-row":""]];
+        for(const [label,value,cls] of values){const row=checkoutElement("div",null,cls);row.append(checkoutElement("dt",label),checkoutElement("dd",value));summary.append(row);}
+        const actions=checkoutElement("div",null,"checkout-success-actions"),details=checkoutElement("details",null,"checkout-receipt-details"),detailsTitle=checkoutElement("summary","Detalles y comprobante de mi reserva");
+        const reference=checkoutElement("p","Referencia: "+d.referencia,"checkout-receipt-reference");details.append(detailsTitle,reference,checkoutButton("Imprimir comprobante de prueba",()=>window.print()));
+        const view=checkoutButton("Ver mi reserva",()=>{details.open=true;details.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});detailsTitle.focus({preventScroll:true});},"primary");
+        const home=checkoutButton("Volver al inicio",()=>{closeCheckoutModal();window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});
+        actions.append(view,home);
+        const restart=checkoutButton("Iniciar otra reserva de prueba",()=>{stopCheckoutTimers();saveCheckout(null);checkoutState=null;checkoutUncertain=null;bookingRequest=null;root.hidden=true;root.replaceChildren();checkoutNotice("");cargarDisponibilidad();},"checkout-restart");
+        root.append(hero,heading,banner,message,summary,actions,details,note,restart);
+      }
       function renderCheckout(){
-        const root=checkoutResult();const scroll=checkoutDialog.scrollTop;root.replaceChildren();root.hidden=false;
+        const root=checkoutResult();const scroll=checkoutDialog.scrollTop;const wasSuccess=checkoutDialog.classList.contains("checkout-confirmed");root.replaceChildren();root.hidden=false;
+        const success=checkoutState?.estado==="confirmada"&&Number(checkoutState.pagado)>0&&Number(checkoutState.pagado)>=Number(checkoutState.importe_anticipo);
+        checkoutDialog.classList.toggle("checkout-confirmed",success);
+        document.querySelector("#checkout-close-note").textContent=success?"Tu reserva está confirmada. Puedes volver a consultar el comprobante desde este navegador.":"Puedes cerrar y volver al checkout. El tiempo de retención sigue corriendo.";
+        if(success){renderCheckoutSuccess(root,checkoutState);checkoutDialog.scrollTop=wasSuccess?scroll:0;return;}
         const header=checkoutElement("div",null,"checkout-heading");
         const heading=checkoutElement("h3",checkoutState?.estado==="confirmada"?"Reserva confirmada (simulada)":checkoutState?.estado==="vencida"?"Retención vencida":checkoutState?.estado==="cancelada"?"Reserva cancelada":"Checkout simulado");heading.id="checkout-title";header.append(checkoutElement("span","ENTORNO DE PRUEBA","checkout-kicker"),heading);
         root.append(header);
         if(!checkoutState){root.append(checkoutElement("p","Consulta el estado para recuperar tu sesión de prueba."),checkoutButton("Consultar estado",()=>checkoutCall(),"primary"));return;}
         const d=checkoutState,active=checkoutActive(),pay=d.intento;
-        const status=checkoutElement("p",d.estado==="confirmada"?"Pago de prueba aprobado.":d.estado==="vencida"?"El plazo terminó y las fechas ya no están retenidas.":d.estado==="cancelada"?"Esta reserva ya fue cancelada.":pay?.estado==="pendiente"?"Pago en procesamiento. Conserva la retención hasta su vencimiento.":pay?.estado==="rechazado"?"Pago rechazado. Puedes intentar nuevamente mientras la retención esté activa.":pay?.estado==="vencido"?"El intento de pago venció. Puedes intentar nuevamente si queda tiempo.":"Selecciona un método y simula el resultado del pago.","checkout-state "+(d.estado==="confirmada"?"success":d.estado==="vencida"||pay?.estado==="rechazado"?"warning":""));
+        const status=checkoutElement("p",d.estado==="confirmada"?"Reserva confirmada. Consulta los movimientos registrados para verificar el pago.":d.estado==="vencida"?"El plazo terminó y las fechas ya no están retenidas.":d.estado==="cancelada"?"Esta reserva ya fue cancelada.":pay?.estado==="pendiente"?"Pago en procesamiento. Conserva la retención hasta su vencimiento.":pay?.estado==="rechazado"?"Pago rechazado. Puedes intentar nuevamente mientras la retención esté activa.":pay?.estado==="vencido"?"El intento de pago venció. Puedes intentar nuevamente si queda tiempo.":"Selecciona un método y simula el resultado del pago.","checkout-state "+(d.estado==="confirmada"?"success":d.estado==="vencida"||pay?.estado==="rechazado"?"warning":""));
         root.append(status);
         const details=checkoutElement("dl",null,"checkout-summary");
         const values=[["Reserva",d.codigo||"En proceso"],["Referencia",d.referencia],["Alojamiento",d.alojamiento===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Total",bookingMoney.format(Number(d.total))],["Importe a pagar",bookingMoney.format(Math.max(0,Number(d.importe_anticipo)-Number(d.pagado)))],["Pago recibido (simulado)",bookingMoney.format(Number(d.pagado))],["Saldo",bookingMoney.format(Number(d.saldo))]];
