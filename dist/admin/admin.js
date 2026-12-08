@@ -49,6 +49,7 @@ function renderAdminList(v,type){
       status.textContent=(total===0?"0 resultados":"Mostrando "+((filters.pagina-1)*25+1)+"–"+Math.min(filters.pagina*25,total)+" de "+total+" resultados");
       const names=new Map(data.alojamientos.rows.map(x=>[x.id,x.nombre]));
       if(type==="clientes"){
+        area.classList.add("client-list");
         table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro","Reservas","Acciones"],rows.map(x=>{const action=el("div",null,"row-action");clientActions(action,x,()=>load());return ["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro),Number.isSafeInteger(x.reservas_asociadas)?x.reservas_asociadas:"—",action];}));
       }else{
         area.classList.add("reservation-list");
@@ -114,29 +115,9 @@ function iconButton(kind,label,cls){
 
 
 function clientActions(parent,r,refresh){
-  const edit=iconButton("edit","Editar","edit-action"),remove=iconButton("trash","Eliminar","danger-action");
-  const controls=el("div",null,"client-action-buttons"),message=el("div",null,"client-action-message");message.setAttribute("role","status");
-  const linked=Number.isSafeInteger(r.reservas_asociadas)&&r.reservas_asociadas>0;
+  const edit=iconButton("edit","Editar","edit-action");
   edit.addEventListener("click",()=>openClientEditor(r,refresh));
-  if(linked){
-    remove.disabled=true;
-    const why="Tiene "+r.reservas_asociadas+" reserva"+(r.reservas_asociadas===1?" asociada":"s asociadas")+".";
-    remove.title=why+" El historial impide eliminar el perfil.";
-    message.textContent=why;message.classList.add("muted");
-  }
-  remove.addEventListener("click",async()=>{
-    if(!window.confirm("¿Estás seguro de eliminar definitivamente al cliente #"+(r.codigo||r.id)+"? Esta operación no se puede deshacer."))return;
-    remove.disabled=true;message.textContent="Eliminando…";
-    try{
-      await request({action:"admin_client",operacion:"eliminar",origen:r.origen,id:r.id});
-      await refresh();
-      $("status").textContent="Cliente eliminado correctamente.";
-    }catch(e){
-      if(e.status===401){loggedOut();$("status").textContent=e.message;}
-      else {message.textContent=e.message;message.classList.add("error");}
-    }finally{remove.disabled=linked;}
-  });
-  controls.append(edit,remove);parent.classList.add("client-row-actions");parent.append(controls,message);
+  parent.append(edit);
 }
 function openClientEditor(r,refresh){
   if(document.querySelector("dialog.booking-dialog"))return;
@@ -149,15 +130,38 @@ function openClientEditor(r,refresh){
   const dob=field("Fecha de nacimiento","date",r?.fecha_de_nacimiento,{autocomplete:"bday"}),tel=field("Teléfono internacional","tel",r?.telefono,{placeholder:"+573001234567",maxlength:24}),email=field("Correo electrónico","email",r?.email,{maxlength:150});
   const actions=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button",r?"Guardar cambios":"Crear cliente","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());actions.append(close,save);
   form.append(el("h2",r?"Editar cliente #"+(r.codigo||r.id):"Agregar cliente"),el("p",r?"Las correcciones se reflejarán en las reservas de este cliente.":"Registra al cliente sin necesidad de crear una reserva.","muted"),fields,msg,actions);
-  d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
+  let busy=false,remove=null;
+  const linked=!!r&&r.reservas_asociadas!==0;
+  function setBusy(value){busy=value;save.disabled=close.disabled=value;if(remove)remove.disabled=value||linked;}
+  if(r){
+    const danger=el("div",null,"client-delete-section"),hint=el("p",null,"purge-hint"),feedback=el("p",null,"purge-message");feedback.setAttribute("role","status");
+    remove=iconButton("trash","Eliminar permanentemente","danger-action");
+    remove.disabled=linked;
+    hint.textContent=linked?(Number.isSafeInteger(r.reservas_asociadas)?"Este cliente tiene "+r.reservas_asociadas+" reserva"+(r.reservas_asociadas===1?" asociada":"s asociadas")+". No se puede eliminar mientras conserve ese historial.":"No se pudo verificar el historial de reservas. Actualiza el panel."):"Elimina únicamente perfiles creados por error o capacitación. Esta operación no se puede deshacer.";
+    remove.addEventListener("click",async()=>{
+      if(busy||linked)return;
+      const code=r.codigo||r.id,phrase="ELIMINAR "+code;
+      const typed=window.prompt("Se eliminará definitivamente al cliente #"+code+".\n\nEscribe "+phrase+" para confirmar.");
+      if(typed===null)return;
+      if(typed.trim()!==phrase){feedback.textContent="Confirmación incorrecta. No se eliminó el cliente.";return;}
+      setBusy(true);feedback.textContent="Eliminando…";
+      try{
+        await request({action:"admin_client",operacion:"eliminar",origen:r.origen,id:r.id});
+        d.close();await refresh();$("status").textContent="Cliente eliminado correctamente.";
+      }catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else feedback.textContent=e.message;}
+      finally{setBusy(false);}
+    });
+    danger.append(hint,feedback,remove);form.append(danger);
+  }
+  d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.addEventListener("cancel",e=>{if(busy)e.preventDefault();});d.showModal();
   form.addEventListener("submit",async e=>{
-    e.preventDefault();if(!form.reportValidity()||save.disabled)return;
+    e.preventDefault();if(busy||!form.reportValidity()||save.disabled)return;
     const phone=tel.value.replace(/[\s().-]/g,"");if(!/^\+[1-9]\d{7,14}$/.test(phone)){msg.textContent="Incluye el indicativo internacional, por ejemplo +57.";return;}
-    save.disabled=close.disabled=true;msg.textContent="Guardando...";
+    setBusy(true);msg.textContent="Guardando...";
     try{
       await request({action:"admin_client",operacion:r?"editar":"crear",origen:r?.origen??"prueba",id:r?.id??null,nombre:nombre.value.trim(),apellido:apellido.value.trim(),dob:dob.value,email:email.value.trim(),telefono:phone,nombre_anterior:r?.nombre??null,apellido_anterior:r?.apellido??null,email_anterior:r?.email??null,telefono_anterior:r?.telefono??null,dob_anterior:r?.fecha_de_nacimiento??null});
       d.close();await refresh();$("status").textContent=r?"Cliente actualizado.":"Cliente creado correctamente.";
-    }catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{save.disabled=close.disabled=false;}
+    }catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{setBusy(false);}
   });
 }
 
