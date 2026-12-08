@@ -2054,7 +2054,20 @@
       #test-booking-result .checkout-button:disabled{opacity:.5;cursor:not-allowed}
       #test-booking-result .checkout-disclaimer{font-size:12px;color:#647060;line-height:1.5}
       @media(max-width:480px){#test-booking-result{padding:15px}.checkout-controls{grid-template-columns:1fr}}
-      @media print{body:has(#test-booking-result:not([hidden])) *{visibility:hidden}#test-booking-result:not([hidden]),#test-booking-result:not([hidden]) *{visibility:visible}#test-booking-result:not([hidden]){position:absolute;top:0;left:0;width:100%;background:#fff;border:0}#test-booking-result .checkout-button{display:none!important}}
+      /* Native modal, isolated from the booking form and its validation. */
+      html.checkout-modal-open{overflow:hidden}
+      #checkout-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);padding:0;border:1px solid #c5cabb;border-radius:14px;background:#faf9f4;color:#193a2c;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 90px rgba(13,36,26,.28)}
+      #checkout-dialog:not([open]){display:none}
+      #checkout-dialog::backdrop{background:rgba(16,35,28,.58);backdrop-filter:blur(5px)}
+      .checkout-modal-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:#e8eddc;border-bottom:1px solid #c5cabb;font-size:12px;font-weight:600;letter-spacing:.03em}
+      #checkout-close{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid #b6c3ad;border-radius:50%;background:#faf9f4;color:#193a2c;font:inherit;font-size:24px;line-height:1;cursor:pointer;transition:background .18s ease}
+      #checkout-close:hover{background:#d6e0c3}
+      .checkout-close-note{margin:12px 24px 0;font-size:11px;color:#647060;line-height:1.5}
+      #checkout-feedback:not(:empty){margin:12px 24px 0;padding:9px 12px;border-left:3px solid #b69a62;background:#f4ead5;font-size:12px;line-height:1.5}
+      #checkout-dialog #test-booking-result{margin:0;border:0;border-radius:0;padding:18px 24px 24px}
+      #checkout-reopen[hidden]{display:none!important}
+      @media(max-width:480px){#checkout-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 18px);border-radius:10px}.checkout-modal-toolbar{padding:10px 14px}.checkout-close-note{margin:10px 15px 0}#checkout-feedback:not(:empty){margin:10px 15px 0}#checkout-dialog #test-booking-result{padding:15px}}
+      @media print{html.checkout-modal-open,html.checkout-modal-open body{overflow:visible!important}body:has(#checkout-dialog[open]) *{visibility:hidden}#checkout-dialog[open],#checkout-dialog[open] *{visibility:visible}#checkout-dialog[open]{position:absolute!important;inset:0!important;margin:0!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;background:#fff!important;box-shadow:none!important;border:0!important}#checkout-dialog::backdrop{background:transparent!important;backdrop-filter:none!important}#checkout-dialog .checkout-modal-toolbar,#checkout-dialog .checkout-close-note,#checkout-dialog .checkout-button,#checkout-feedback{display:none!important}}
     </style>
   </head>
   <body>
@@ -2789,7 +2802,7 @@
               role="status"
               aria-live="polite"
             ></p>
-            <section id="test-booking-result" hidden tabindex="-1" aria-label="Resultado de la reserva de prueba"></section>
+            <button id="checkout-reopen" type="button" class="button" hidden>Volver al checkout</button>
           </form>
         </div>
       </section>
@@ -2929,6 +2942,12 @@
       >
         <path d="M5 19 19 5M5 5h14v14" /></svg
     ></a>
+    <dialog id="checkout-dialog" aria-labelledby="checkout-title" aria-describedby="checkout-close-note">
+      <div class="checkout-modal-toolbar"><span>Mirador Arbolino · Pago de prueba</span><button type="button" id="checkout-close" aria-label="Cerrar checkout">×</button></div>
+      <p id="checkout-close-note" class="checkout-close-note">Puedes cerrar y volver al checkout. El tiempo de retención sigue corriendo.</p>
+      <div id="checkout-feedback" role="status" aria-live="polite"></div>
+      <section id="test-booking-result" hidden tabindex="-1" aria-label="Resultado de la reserva de prueba"></section>
+    </dialog>
     <dialog class="tour-dialog" id="tour-dialog" aria-labelledby="tour-title">
       <div class="tour-toolbar">
         <h2 id="tour-title">Recorre la casa del árbol · 360°</h2>
@@ -3399,7 +3418,13 @@
 
       const checkoutKey="arbolino-preview-checkout-v1";
       const checkoutResult=()=>document.querySelector("#test-booking-result");
-      function saveCheckout(session){checkoutSession=session;try{if(session)sessionStorage.setItem(checkoutKey,JSON.stringify(session));else sessionStorage.removeItem(checkoutKey);}catch{}}
+      const checkoutDialog=document.querySelector("#checkout-dialog"),checkoutReopen=document.querySelector("#checkout-reopen"),checkoutClose=document.querySelector("#checkout-close");
+      function openCheckoutModal(){if(!checkoutSession)return;checkoutReopen.hidden=false;if(!checkoutDialog.open){checkoutDialog.showModal();document.documentElement.classList.add("checkout-modal-open");checkoutDialog.scrollTop=0;checkoutClose.focus({preventScroll:true});}}
+      function closeCheckoutModal(){if(checkoutDialog.open)checkoutDialog.close();}
+      checkoutClose.addEventListener("click",closeCheckoutModal);
+      checkoutDialog.addEventListener("close",()=>{document.documentElement.classList.remove("checkout-modal-open");checkoutReopen.hidden=!checkoutSession;if(checkoutSession)checkoutReopen.focus({preventScroll:true});});
+      checkoutReopen.addEventListener("click",()=>{openCheckoutModal();checkoutCall();});
+      function saveCheckout(session){checkoutSession=session;checkoutReopen.hidden=!session;if(!session)closeCheckoutModal();try{if(session)sessionStorage.setItem(checkoutKey,JSON.stringify(session));else sessionStorage.removeItem(checkoutKey);}catch{}}
       function checkoutElement(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(cls)node.className=cls;return node;}
       function checkoutButton(label,action,cls=""){const b=checkoutElement("button",label,"checkout-button "+cls);b.type="button";b.disabled=checkoutBusy;b.addEventListener("click",action);return b;}
       function checkoutNotice(text){const feedback=document.querySelector("#booking-feedback");feedback.textContent=text;}
@@ -3409,7 +3434,7 @@
         if(!checkoutSession||checkoutBusy)return;
         checkoutBusy=true;clearTimeout(checkoutPoll);
         const session=checkoutSession;
-        const feedback=document.querySelector("#booking-feedback");
+        const feedback=document.querySelector("#checkout-feedback");
         checkoutResult().querySelectorAll("button,select").forEach(b=>b.disabled=true);
         feedback.textContent=operation.operacion==="estado"?"Consultando estado...":"Procesando pago simulado...";
         const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),15000);
@@ -3418,7 +3443,7 @@
           const data=await res.json().catch(()=>({}));
           if(!res.ok){
             if(res.status===401){feedback.textContent="Inicia sesión como administrador para continuar.";const link=checkoutElement("a"," Iniciar sesión");link.href="/admin/";link.target="_blank";link.rel="noopener";feedback.append(link);return;}
-            if(res.status===409){checkoutUncertain=null;feedback.textContent=data.error||"Consulta el estado antes de continuar.";if(data.code==="CHECKOUT_NO_ENCONTRADO"){stopCheckoutTimers();saveCheckout(null);checkoutState=null;bookingRequest=null;checkoutResult().hidden=true;checkoutResult().replaceChildren();}return;}
+            if(res.status===409){checkoutUncertain=null;feedback.textContent=data.error||"Consulta el estado antes de continuar.";if(data.code==="CHECKOUT_NO_ENCONTRADO"){checkoutNotice(feedback.textContent);stopCheckoutTimers();saveCheckout(null);checkoutState=null;bookingRequest=null;checkoutResult().hidden=true;checkoutResult().replaceChildren();}return;}
             throw Error(data.error||"No se pudo verificar el resultado.");
           }
           if(checkoutSession!==session||data.prueba!==true||data.referencia!==session.referencia||!Number.isFinite(Date.parse(data.ahora)))throw Error("Resultado no verificable.");
@@ -3439,9 +3464,9 @@
         if(!checkoutBusy&&Date.parse(checkoutState.retencion_hasta)>Date.now()+checkoutClockOffset)checkoutPoll=setTimeout(()=>checkoutCall(),checkoutState.intento?.estado==="pendiente"?5000:15000);
       }
       function renderCheckout(){
-        const root=checkoutResult();root.replaceChildren();root.hidden=false;
+        const root=checkoutResult();const scroll=checkoutDialog.scrollTop;root.replaceChildren();root.hidden=false;
         const header=checkoutElement("div",null,"checkout-heading");
-        header.append(checkoutElement("span","ENTORNO DE PRUEBA","checkout-kicker"),checkoutElement("h3",checkoutState?.estado==="confirmada"?"Reserva confirmada (simulada)":checkoutState?.estado==="vencida"?"Retención vencida":checkoutState?.estado==="cancelada"?"Reserva cancelada":"Checkout simulado"));
+        const heading=checkoutElement("h3",checkoutState?.estado==="confirmada"?"Reserva confirmada (simulada)":checkoutState?.estado==="vencida"?"Retención vencida":checkoutState?.estado==="cancelada"?"Reserva cancelada":"Checkout simulado");heading.id="checkout-title";header.append(checkoutElement("span","ENTORNO DE PRUEBA","checkout-kicker"),heading);
         root.append(header);
         if(!checkoutState){root.append(checkoutElement("p","Consulta el estado para recuperar tu sesión de prueba."),checkoutButton("Consultar estado",()=>checkoutCall(),"primary"));return;}
         const d=checkoutState,active=checkoutActive(),pay=d.intento;
@@ -3472,13 +3497,13 @@
           }
           root.append(checkoutButton("Iniciar otra reserva de prueba",()=>{stopCheckoutTimers();saveCheckout(null);checkoutState=null;checkoutUncertain=null;bookingRequest=null;root.hidden=true;root.replaceChildren();checkoutNotice("");cargarDisponibilidad();}));
         }
-        root.append(checkoutElement("p","Simulación privada. No se cobra dinero ni se envían correos. Los registros pertenecen exclusivamente a las tablas de prueba.","checkout-disclaimer"));
+        root.append(checkoutElement("p","Simulación privada. No se cobra dinero ni se envían correos. Los registros pertenecen exclusivamente a las tablas de prueba.","checkout-disclaimer"));checkoutDialog.scrollTop=scroll;
       }
-      function restoreCheckout(){try{const saved=JSON.parse(sessionStorage.getItem(checkoutKey)||"null");if(saved&&typeof saved.referencia==="string"&&typeof saved.solicitud==="string"){saveCheckout(saved);renderCheckout();checkoutCall();}}catch{}}
+      function restoreCheckout(){try{const saved=JSON.parse(sessionStorage.getItem(checkoutKey)||"null");if(saved&&typeof saved.referencia==="string"&&typeof saved.solicitud==="string"){saveCheckout(saved);renderCheckout();openCheckoutModal();checkoutCall();}}catch{}}
       bookingForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (bookingSubmitting) return;
-        if(checkoutSession){checkoutNotice("Termina o consulta la reserva de prueba actual antes de iniciar otra.");checkoutResult().scrollIntoView({behavior:"smooth",block:"nearest"});return;}
+        if(checkoutSession){openCheckoutModal();checkoutCall();return;}
         const feedback = document.querySelector("#booking-feedback");
         if (location.origin !== previewOrigin) {
           feedback.textContent = "Abre el enlace oficial de Preview para realizar la prueba.";
@@ -3537,7 +3562,7 @@
           feedback.textContent="";
           saveCheckout({referencia:data.referencia,solicitud:bookingRequest.id});
           checkoutState={...data,codigo:null,alojamiento,entrada,salida,huespedes:payload.huespedes,pagado:0,intento:null};
-          renderCheckout();result.focus();
+          renderCheckout();openCheckoutModal();
           await checkoutCall();
           cargarDisponibilidad();
         }catch(error){feedback.textContent="No pudimos verificar la solicitud. Reintenta con los mismos datos para evitar duplicados.";}
