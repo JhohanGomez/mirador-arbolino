@@ -3188,8 +3188,8 @@
         input.setAttribute("aria-invalid", message ? "true" : "false");
       }
       function validateName() {
-        const valid = guestName.value.trim().length > 0;
-        showFieldError(guestName, "name-error", valid ? "" : "Introduce tu nombre y apellido.");
+        const valid = guestName.value.trim().split(/\s+/).filter(Boolean).length >= 2;
+        showFieldError(guestName, "name-error", valid ? "" : "Introduce tu nombre y al menos un apellido.");
         return valid;
       }
       guestName.addEventListener("blur", validateName);
@@ -3562,7 +3562,9 @@
           feedback.textContent = "Abre el enlace oficial de Preview para realizar la prueba.";
           return;
         }
-        if (!validateName() || !validateDob() || !validateEmail() || !validatePhone() || !bookingForm.reportValidity()) {
+        const fieldsValid=[validateName(),validateDob(),validateEmail(),validatePhone()].every(Boolean);
+        if (!fieldsValid || !bookingForm.reportValidity()) {
+          feedback.textContent="Revisa los campos indicados en el formulario.";
           bookingForm.reportValidity(); return;
         }
         const alojamiento = {treehouse:1,cabin:2}[accommodation.value];

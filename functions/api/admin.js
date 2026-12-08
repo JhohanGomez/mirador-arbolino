@@ -59,13 +59,17 @@ async function previewBooking(request,env,body) {
   if(!await verify(env,token))return reply({error:"Inicia sesión en el panel administrativo para realizar una prueba."},401);
   const {solicitud,alojamiento,entrada,salida,huespedes,nombre,apellido,email,telefono,dob,porcentaje,total,acepta_politicas,acepta_privacidad}=body;
   if(!adultBirthDate(dob))return reply({error:"Debes tener al menos 18 años e introducir una fecha de nacimiento válida."},400);
+  if(typeof nombre!=="string"||typeof apellido!=="string"||!nombre.trim()||!apellido.trim()||nombre.length>100||apellido.length>100)return reply({error:"Introduce tu nombre y al menos un apellido en Nombre completo.",code:"NOMBRE_INCOMPLETO"},400);
+  if(typeof email!=="string"||email.length>150||!/^[^\s@]+@example\.invalid$/i.test(email))return reply({error:"En este entorno utiliza un correo ficticio terminado en @example.invalid.",code:"EMAIL_PRUEBA_INVALIDO"},400);
+  if(typeof telefono!=="string"||!/^\+[1-9]\d{7,14}$/.test(telefono))return reply({error:"Introduce un número de teléfono válido con su código de país.",code:"TELEFONO_INVALIDO"},400);
+  if(acepta_politicas!==true||acepta_privacidad!==true)return reply({error:"Debes aceptar las dos condiciones de reserva y tratamiento de datos.",code:"CONSENTIMIENTO_REQUERIDO"},400);
   if(typeof solicitud!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(solicitud)||
     !Number.isSafeInteger(alojamiento)||![1,2].includes(alojamiento)||!validDate(entrada)||!validDate(salida)||salida<=entrada||
     !Number.isSafeInteger(huespedes)||huespedes<1||![50,100].includes(porcentaje)||!Number.isFinite(total)||total<=0||
     typeof nombre!=="string"||typeof apellido!=="string"||!nombre.trim()||!apellido.trim()||nombre.length>100||apellido.length>100||
     typeof email!=="string"||email.length>150||!/^[^\s@]+@example\.invalid$/i.test(email)||
     typeof telefono!=="string"||!/^\+[1-9]\d{7,14}$/.test(telefono)||acepta_politicas!==true||acepta_privacidad!==true)
-      return reply({error:"Revisa los datos de prueba. Utiliza un correo terminado en @example.invalid y acepta las condiciones."},400);
+      return reply({error:"Revisa el alojamiento, las fechas, el número de huéspedes y la modalidad de pago.",code:"DATOS_ESTANCIA_INVALIDOS"},400);
   const response=await fetch(new URL("/rest/v1/rpc/arbolino_crear_reserva_prueba_v2",env.SUPABASE_URL),{
     method:"POST",headers:authHeaders(env,token),body:JSON.stringify({
       p_solicitud:solicitud,p_alojamiento:alojamiento,p_entrada:entrada,p_salida:salida,p_huespedes:huespedes,
