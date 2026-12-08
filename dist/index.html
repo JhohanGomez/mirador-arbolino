@@ -3418,7 +3418,7 @@
           const data=await res.json().catch(()=>({}));
           if(!res.ok){
             if(res.status===401){feedback.textContent="Inicia sesión como administrador para continuar.";const link=checkoutElement("a"," Iniciar sesión");link.href="/admin/";link.target="_blank";link.rel="noopener";feedback.append(link);return;}
-            if(res.status===409){checkoutUncertain=null;feedback.textContent=data.error||"Consulta el estado antes de continuar.";return;}
+            if(res.status===409){checkoutUncertain=null;feedback.textContent=data.error||"Consulta el estado antes de continuar.";if(data.code==="CHECKOUT_NO_ENCONTRADO"){stopCheckoutTimers();saveCheckout(null);checkoutState=null;bookingRequest=null;checkoutResult().hidden=true;checkoutResult().replaceChildren();}return;}
             throw Error(data.error||"No se pudo verificar el resultado.");
           }
           if(checkoutSession!==session||data.prueba!==true||data.referencia!==session.referencia||!Number.isFinite(Date.parse(data.ahora)))throw Error("Resultado no verificable.");
@@ -3434,9 +3434,9 @@
           const seconds=Math.max(0,Math.ceil((Date.parse(checkoutState.retencion_hasta)-Date.now()-checkoutClockOffset)/1000));
           const clock=checkoutResult().querySelector("[data-checkout-clock]");if(clock)clock.textContent=seconds?Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"00:00";
           if(seconds)confirmationTimer=setTimeout(update,1000);
-          else{checkoutResult().querySelectorAll("[data-checkout-pay]").forEach(b=>b.disabled=true);if(!checkoutBusy)checkoutCall();else confirmationTimer=setTimeout(update,1000);}
+          else{checkoutResult().querySelectorAll("[data-checkout-pay]").forEach(b=>b.disabled=true);clearTimeout(checkoutPoll);checkoutPoll=setTimeout(()=>checkoutCall(),5000);}
         };update();
-        if(!checkoutBusy)checkoutPoll=setTimeout(()=>checkoutCall(),checkoutState.intento?.estado==="pendiente"?5000:15000);
+        if(!checkoutBusy&&Date.parse(checkoutState.retencion_hasta)>Date.now()+checkoutClockOffset)checkoutPoll=setTimeout(()=>checkoutCall(),checkoutState.intento?.estado==="pendiente"?5000:15000);
       }
       function renderCheckout(){
         const root=checkoutResult();root.replaceChildren();root.hidden=false;
