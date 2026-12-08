@@ -33,7 +33,7 @@ function renderFinance(v,type){
   const f=financeFilters[type];
   financeQuery(type,f.pagina,f.buscar).then(result=>{
     if(!body.isConnected||tab!==type)return;
-    body.replaceChildren();financeCards(body,result.resumen,type);
+    body.replaceChildren();financeCards(body,result.resumen,type);if(type==="reembolsos"&&Number(result.resumen.reembolsos_urgentes)>0)body.append(el("p",result.resumen.reembolsos_urgentes+" reembolsos pendientes requieren atención: vencidos o con 3 días o menos.","refund-alert"));
     const toolbar=el("div",null,"finance-header"),title=el("h2",type==="pagos"?"Movimientos de pago":"Movimientos de reembolso");
     toolbar.append(title,financeButton(type==="pagos"?"+ Registrar pago simulado":"+ Registrar reembolso simulado",()=>openFinanceEditor(type==="pagos"?"pago":"reembolso",null),"primary"));body.append(toolbar);
     financeTable(body,type,result);
@@ -62,6 +62,7 @@ function paymentFilters(parent,result,callback){
  form.addEventListener("submit",e=>{e.preventDefault();if(controls.desde.value&&controls.hasta.value&&controls.hasta.value<controls.desde.value){msg.textContent="La fecha final no puede ser anterior a la inicial.";return;}for(const [k,i] of Object.entries(controls))f[k]=i.value.trim();f.pagina=1;callback();});parent.append(form);
  return ()=>{const pager=el("div",null,"list-pager"),prev=financeButton("Anterior",()=>{f.pagina--;callback();}),next=financeButton("Siguiente",()=>{f.pagina++;callback();});prev.disabled=f.pagina<=1;next.disabled=f.pagina*25>=result.total;pager.append(prev,el("span","Página "+f.pagina+" · "+result.total+" registros","muted"),next);parent.append(pager);};
 }
+function refundDeadline(r){if(r.estado!=="pendiente")return el("span","—","muted");const days=Number(r.dias_restantes);if(r.dias_restantes==null||!Number.isFinite(days))return el("span","Sin fecha","muted");const badge=el("span",days<0?"Vencido · "+Math.abs(days)+" d":days===0?"Vence hoy":days+" d restantes","refund-deadline"+(days<=3?" urgent":""));badge.title="Fecha límite: "+dateDisplay(r.vence_el);return badge;}
 function financeTable(parent,type,result){
   const finish=financeSearch(parent,type,result,render);
   if(type==="pagos")table(parent,["Pago ID","Reserva","Cliente","Alojamiento","Método","Importe","Estado","Registro","Acciones"],result.rows.map(r=>{
@@ -71,9 +72,9 @@ function financeTable(parent,type,result){
     if(r.estado==="aprobado"&&Number(r.disponible_reembolso)>0)actions.append(financeButton("Reembolsar",()=>openFinanceEditor("reembolso",r)));
     return [financeReference(r.id),r.codigo,r.cliente,accommodationBadge(r.alojamiento_id),r.metodo,financeMoney(r.importe),financeTag(r.estado),financeDate(r.creado_en),actions];
   }));
-  else table(parent,["Reembolso ID","Reserva","Alojamiento","Método","Importe","Estado","Registro","Acciones"],result.rows.map(r=>{
+  else table(parent,["Reembolso ID","Reserva","Alojamiento","Método","Importe","Estado","Registro","Plazo","Acciones"],result.rows.map(r=>{
     const actions=el("div",null,"finance-row-actions");actions.append(financeButton("Ver",()=>openFinanceDetails("reembolso",r)));if(r.estado==="pendiente")actions.append(financeButton("Resolver",()=>openFinanceResolve("reembolso",r)));
-    return [financeReference(r.id),r.codigo,accommodationBadge(r.alojamiento_id),r.metodo,financeMoney(r.importe),financeTag(r.estado),financeDate(r.creado_en),actions];
+    return [financeReference(r.id),r.codigo,accommodationBadge(r.alojamiento_id),r.metodo,financeMoney(r.importe),financeTag(r.estado),financeDate(r.creado_en),refundDeadline(r),actions];
   }));finish();
 }
 function renderBalances(parent){
@@ -133,7 +134,7 @@ function openFinanceResolve(kind,r){
 }
 function openFinanceDetails(kind,r){
   const d=financeDialog(kind==="pago"?"Detalle de pago":"Detalle de reembolso","Registro simulado · No representa dinero real.");if(!d)return;
-  for(const [label,value] of [["ID",r.id],["Reserva",r.codigo],["Importe",financeMoney(r.importe)],["Método",r.metodo],["Estado",financeState[r.estado]],["Cliente",r.cliente],["Alojamiento",r.alojamiento_id?accommodationBadge(r.alojamiento_id):null],["Referencia",r.referencia],["Fecha de registro",financeDate(r.creado_en)],["Pago asociado",r.pago_id],["Motivo",r.motivo],["Fecha efectiva",financeDate(r.pagado_en||r.devuelto_en)]]){if(value==null)continue;const cell=el("div",null,"finance-detail-field");const strong=el("strong");if(value instanceof Node)strong.append(value);else strong.textContent=String(value);cell.append(el("small",label,"muted"),strong);d.fields.append(cell);}
+  for(const [label,value] of [["ID",r.id],["Reserva",r.codigo],["Importe",financeMoney(r.importe)],["Método",r.metodo],["Estado",financeState[r.estado]],["Cliente",r.cliente],["Alojamiento",r.alojamiento_id?accommodationBadge(r.alojamiento_id):null],["Referencia",r.referencia],["Fecha de registro",financeDate(r.creado_en)],["Pago asociado",r.pago_id],["Motivo",r.motivo],["Fecha efectiva",financeDate(r.pagado_en||r.devuelto_en)],["Vencimiento",r.vence_el?dateDisplay(r.vence_el):null]]){if(value==null)continue;const cell=el("div",null,"finance-detail-field");const strong=el("strong");if(value instanceof Node)strong.append(value);else strong.textContent=String(value);cell.append(el("small",label,"muted"),strong);d.fields.append(cell);}
   d.form.append(financeButton("Cerrar",()=>d.d.close(),"primary"));d.d.showModal();
 }
 function defaultFilters(){return {buscar:"",mes:"",estado:"",alojamiento:"",pagina:1};}
@@ -371,6 +372,7 @@ function openReservationDetails(r){
   if(r.cancelada_en)item("Fecha de cancelación",financeDate(r.cancelada_en));
   if(r.motivo_cancelacion)item("Motivo de cancelación",r.motivo_cancelacion);
   section.append(grid);
+  if(r.origen==="prueba"){const history=el("div",null,"reschedule-history");section.append(history);request({action:"admin_reschedule",operacion:"historial",reserva_id:r.id}).then(result=>{if(!history.isConnected||!result.historial?.length)return;history.append(el("h2","Historial de reagendamientos"));for(const item of result.historial){history.append(el("p",financeDate(item.creado_en)+" · "+dateDisplay(item.entrada_anterior)+" – "+dateDisplay(item.salida_anterior)+" → "+dateDisplay(item.entrada_nueva)+" – "+dateDisplay(item.salida_nueva)+" · "+financeMoney(item.precio_anterior)+" → "+financeMoney(item.precio_nuevo)+" · "+item.motivo,"muted"));}}).catch(()=>{});}
   const close=el("button","Cerrar","primary");close.type="button";close.addEventListener("click",()=>d.close());
   const actions=el("div",null,"detail-footer"),danger=iconButton("trash","Eliminar permanentemente","danger-action");
   const hint=el("p",null,"purge-hint"),msg=el("p",null,"purge-message");msg.setAttribute("role","status");
@@ -412,9 +414,30 @@ function openCancellation(r,refresh){
   for(const [id,title] of Object.entries(cancellationReasons)){if(id==="sin_clasificar")continue;const o=el("option",title);o.value=id;s.append(o);}label.append(s);
   const fields=el("div",null,"booking-fields"),noteLabel=el("label","Nota interna (opcional)"),note=el("textarea");note.maxLength=400;note.rows=3;note.placeholder="Evita incluir datos médicos o información sensible.";noteLabel.append(note);fields.append(label,noteLabel);
   const actions=el("div",null,"booking-actions"),close=el("button","Volver"),save=el("button","Confirmar cancelación","danger-action");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());actions.append(close,save);
-  form.append(el("h2","Cancelar reserva #"+(r.codigo||r.id)),el("p","Se liberarán las fechas y se conservará el registro para análisis de cancelaciones. No se realizará un reembolso automáticamente.","muted"),fields,msg,actions);
+  form.append(el("h2","Cancelar reserva #"+(r.codigo||r.id)),el("p","Se liberarán las fechas y se conservará el registro para análisis de cancelaciones. Se calculará la devolución que corresponda y se registrará como pendiente; no se enviará dinero automáticamente.","muted"),fields,msg,actions);
   d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.addEventListener("cancel",e=>{if(save.disabled)e.preventDefault();});d.showModal();
-  form.addEventListener("submit",async e=>{e.preventDefault();if(save.disabled||!form.reportValidity())return;if(!window.confirm("¿Confirmar cancelación de la reserva?"))return;save.disabled=close.disabled=true;msg.textContent="Guardando...";try{await request({action:"admin_cancel",modo:r.origen,id:r.id,estado:r.estado_original||r.estado,categoria:s.value,nota:note.value.trim()});d.close();await refresh();$("status").textContent="Reserva cancelada correctamente.";}catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{save.disabled=close.disabled=false;}});
+  form.addEventListener("submit",async e=>{e.preventDefault();if(save.disabled||!form.reportValidity())return;if(!window.confirm("¿Confirmar cancelación de la reserva?"))return;save.disabled=close.disabled=true;msg.textContent="Guardando...";try{const result=await request({action:"admin_cancel",modo:r.origen,id:r.id,estado:r.estado_original||r.estado,categoria:s.value,nota:note.value.trim()});d.close();await refresh();$("status").textContent="Reserva cancelada. "+(Number(result.penalidad)>0?"Penalidad: "+financeMoney(result.penalidad)+". ":"")+(Number(result.reembolso)>0?"Reembolso pendiente: "+financeMoney(result.reembolso):"");}catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{save.disabled=close.disabled=false;}});
+}
+
+function openReschedule(r,refresh){
+ if(document.querySelector("dialog.booking-dialog"))return;
+ const d=financeDialog("Reagendar reserva #"+r.codigo,"El ID y los pagos aprobados se conservan. Los nuevos importes y fechas se verifican en el servidor.");if(!d)return;
+ const {form,fields,msg,input,select}=d;
+ const entry=input("Nueva llegada","date",r.fecha_entrada),exit=input("Nueva salida","date",r.fecha_salida),reason=input("Motivo del cambio","text","");reason.maxLength=400;entry.min=exit.min=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const options=el("div",null,"reschedule-quote"),quoteBtn=financeButton("Consultar disponibilidad y tarifa",quote,"primary"),actions=el("div",null,"booking-actions"),close=financeButton("Volver",()=>{d.d.close();d.d.remove();openBookingEditor(r,refresh);}),save=el("button","Confirmar reagendamiento","primary");
+ save.type="submit";save.disabled=true;actions.append(close,save);form.append(quoteBtn,options,actions);let q=null,seq=0,id=crypto.randomUUID(),mode,method,approve;
+ function reset(){seq++;q=null;save.disabled=true;options.replaceChildren();msg.textContent="";}entry.addEventListener("change",reset);exit.addEventListener("change",reset);
+ function row(label,value){const line=el("div",null,"reschedule-line");line.append(el("span",label),el("strong",financeMoney(value)));options.append(line);}
+ async function quote(){if(!entry.value||!exit.value||exit.value<=entry.value){msg.textContent="Introduce fechas válidas.";return;}const current=++seq;save.disabled=true;quoteBtn.disabled=true;options.replaceChildren();msg.textContent="Consultando...";try{
+ const result=await request({action:"admin_reschedule",operacion:"cotizar",reserva_id:r.id,id,entrada:entry.value,salida:exit.value});if(current!==seq||!d.d.isConnected)return;q=result;msg.textContent="";
+ row("Precio original",q.precio_anterior);row("Nuevo precio",q.total);row("Pagos netos conservados",q.pagado);row("Adicional mínimo para cubrir el 50 %",q.minimo_adicional);row("Excedente a reembolsar",q.reembolso);
+ const payLabel=el("label","Pago adicional (simulado)"),s=el("select");for(const [v,t] of [["minimo","Completar anticipo mínimo"],["total","Pagar el saldo completo"]]){const o=el("option",t);o.value=v;s.append(o);}mode=s;payLabel.append(s);options.append(payLabel);
+ const mlabel=el("label","Método simulado"),ms=el("select");for(const m of financeMethods){const o=el("option",m);o.value=m;ms.append(o);}method=ms;mlabel.append(ms);options.append(mlabel);
+ const checkLabel=el("label",null,"reschedule-approval"),check=el("input");check.type="checkbox";approve=check;checkLabel.append(check,el("span","Simular aprobación del pago adicional"));options.append(checkLabel);
+ const balance=el("p",null,"booking-estimate");options.append(balance);function calc(){const amount=Number(mode.value==="total"?q.saldo:q.minimo_adicional);balance.textContent="Pago adicional: "+financeMoney(amount)+" · Saldo en el sitio: "+financeMoney(Math.max(0,Number(q.saldo)-amount));checkLabel.hidden=mlabel.hidden=amount<=0;check.required=amount>0;save.disabled=amount>0&&!check.checked;}s.addEventListener("change",calc);check.addEventListener("change",calc);calc();if(Number(q.reembolso)>0)options.append(el("p","El excedente se registrará como reembolso pendiente con plazo de 10 días calendario.","notice"));
+ }catch(e){if(current===seq)financeError(e,msg);}finally{quoteBtn.disabled=false;}}
+ form.addEventListener("submit",async e=>{e.preventDefault();if(!q||save.disabled||!form.reportValidity())return;if(!window.confirm("¿Confirmar el cambio de fechas y los movimientos simulados indicados?"))return;save.disabled=close.disabled=quoteBtn.disabled=true;msg.textContent="Confirmando...";try{const result=await request({action:"admin_reschedule",operacion:"confirmar",reserva_id:r.id,id,entrada:entry.value,salida:exit.value,motivo:reason.value.trim(),pago:mode.value,metodo:method.value,simular_aprobado:approve.checked,precio_esperado:Number(q.total),pagado_esperado:Number(q.pagado),entrada_anterior:q.entrada_anterior,salida_anterior:q.salida_anterior});calMonth=entry.value.slice(0,7);calSelected=entry.value;d.d.close();await refresh();$("status").textContent="Reserva reagendada con el mismo ID. "+(Number(result.reembolso)>0?"Reembolso pendiente: "+financeMoney(result.reembolso):"");}catch(e){financeError(e,msg);save.disabled=false;}finally{close.disabled=quoteBtn.disabled=false;}});
+ d.d.addEventListener("cancel",e=>{if(close.disabled)e.preventDefault();});d.d.showModal();
 }
 function openBookingEditor(r,refresh,calendarAdd=false){
   if(document.querySelector("dialog.booking-dialog"))return;
@@ -435,6 +458,7 @@ function openBookingEditor(r,refresh,calendarAdd=false){
   const nextDate=new Date(arrival+"T00:00:00Z");nextDate.setUTCDate(nextDate.getUTCDate()+1);
   const ent=field("Llegada","date",arrival),sal=field("Salida","date",r?.fecha_salida||iso(nextDate)),guests=field("Huéspedes","number",r?.huespedes||1,{min:1,step:1});
   const total=el("p",null,"booking-estimate");
+  if(r){ent.readOnly=sal.readOnly=true;acc.disabled=true;}
   function estimate(){
     const a=data.alojamientos.rows.find(x=>x.id===Number(acc.value));if(!a)return;
     guests.max=String(a.capacidad);const start=new Date(ent.value+"T00:00:00Z"),end=new Date(sal.value+"T00:00:00Z"),n=(end-start)/86400000;
@@ -445,7 +469,8 @@ function openBookingEditor(r,refresh,calendarAdd=false){
   }
   [acc,ent,sal].forEach(i=>i.addEventListener("change",estimate));estimate();
   const buttons=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button",r?"Guardar cambios":"Crear reserva","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());buttons.append(close,save);
-  form.append(heading,el("p",r?"Las correcciones de datos personales se aplican al perfil del cliente y sus reservas. Cambiar alojamiento o fechas recalcula el precio.":"Reserva manual confirmada administrativamente; no implica que se haya recibido un pago.","muted"),fields,total,msg,buttons);
+  form.append(heading,el("p",r?"Las correcciones de datos personales se aplican al perfil del cliente y sus reservas. Para cambiar fechas, utiliza Reagendar.":"Reserva manual confirmada administrativamente; no implica que se haya recibido un pago.","muted"),fields,total,msg,buttons);
+  if(r){const line=el("div",null,"reschedule-entry"),b=financeButton("Reagendar",()=>{d.close();d.remove();openReschedule(r,refresh);},"primary"),hint=el("p",null,"muted");const hours=r.version_politicas==="reserva-preview-2026-12-01"?72:24;const expired=Date.now()>Date.parse(r.fecha_entrada+"T15:00:00-05:00")-hours*3600000;b.disabled=expired||r.origen!=="prueba"||reservationState(r)!=="confirmada";hint.textContent=expired?"No es posible reagendar debido al tiempo límite de "+hours+" horas antes de la entrada.":b.disabled?"Reagendamiento disponible para reservas de prueba confirmadas.":"Cambiar fechas sin duplicar la reserva ni los pagos. Límite: "+hours+" horas antes de la entrada.";line.append(b,hint);form.insertBefore(line,total);}
   if(calendarAdd&&!r){const selector=calendarTypeSelector("reserva",()=>{d.close();d.remove();openBlockEditor(refresh);});form.insertBefore(selector,fields);heading.textContent="Agregar al calendario";}
   d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
   const solicitud=crypto.randomUUID();

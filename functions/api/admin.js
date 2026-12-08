@@ -70,7 +70,7 @@ async function previewBooking(request,env,body) {
     method:"POST",headers:authHeaders(env,token),body:JSON.stringify({
       p_solicitud:solicitud,p_alojamiento:alojamiento,p_entrada:entrada,p_salida:salida,p_huespedes:huespedes,
       p_nombre:nombre,p_apellido:apellido,p_email:email,p_telefono:telefono,p_porcentaje:porcentaje,p_total_esperado:total,
-      p_acepta_politicas:true,p_acepta_privacidad:true,p_version_politicas:"reserva-preview-2026-12-01",
+      p_acepta_politicas:true,p_acepta_privacidad:true,p_version_politicas:"reserva-preview-2026-12-08-24h",
       p_version_privacidad:"privacidad-preview-2026-12-01-dob",p_dob:dob})});
   const data=await response.json().catch(()=>null);
   if(!response.ok){
@@ -247,7 +247,7 @@ async function adminCancelAction(request,env,body) {
   if(!["real","prueba"].includes(modo)||!Number.isSafeInteger(id)||id<1||!["reagendamiento","emergencia_medica","motivos_economicos","otros"].includes(categoria)||typeof nota!=="string"||nota.length>400||
      !(modo==="real"?estado==="pendiente":["pendiente","retenida","confirmada"].includes(estado)))
     return reply({error:"Esta reserva no puede cancelarse desde el panel por ahora."},400);
-  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_cancelar_v2",env.SUPABASE_URL),{
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_cancelar_v3",env.SUPABASE_URL),{
     method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_modo:modo,p_id:id,p_estado:estado,p_categoria:categoria,p_nota:nota.trim()})});
   const result=await res.json().catch(()=>null);
   if(!res.ok)return reply({error:result?.message==="RESERVA_CAMBIO"?"La reserva cambió. Actualiza los resultados e inténtalo nuevamente.":"No se pudo cancelar la reserva."},result?.message==="RESERVA_CAMBIO"?409:502);
@@ -348,6 +348,21 @@ async function dashboardQuery(request,env,token){
  if(!res.ok||!result||!["caja","reservas","cancelaciones"].every(x=>Array.isArray(result[x])))return reply({error:"No se pudieron consultar las métricas."},502);
  return reply(result);
 }
+
+async function rescheduleAction(request,env,body){
+ if(!previewAllowed(request))return reply({error:"Reagendamiento disponible solo en Preview."},403);
+ const token=tokenFrom(request);if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+ const {operacion,reserva_id,id,entrada,salida,motivo,pago,metodo,simular_aprobado,precio_esperado,pagado_esperado,entrada_anterior,salida_anterior}=body;
+ const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+ if(!["cotizar","confirmar","historial"].includes(operacion)||!Number.isSafeInteger(reserva_id)||reserva_id<1||(operacion!=="historial"&&(!uuid(id)||!validDate(entrada)||!validDate(salida)||entrada>=salida)))return reply({error:"Revisa los datos y las fechas."},400);
+ if(operacion==="confirmar"&&(!validDate(entrada_anterior)||!validDate(salida_anterior)||typeof motivo!=="string"||!motivo.trim()||motivo.length>400||!["minimo","total"].includes(pago)||!Number.isFinite(precio_esperado)||!Number.isFinite(pagado_esperado)))return reply({error:"Cotiza primero el cambio de fechas."},400);
+ const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_reagendar",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p:{operacion,reserva_id,id,entrada,salida,motivo,pago,metodo,simular_aprobado,precio_esperado,pagado_esperado,entrada_anterior,salida_anterior}})});
+ const result=await res.json().catch(()=>null);
+ if(!res.ok){
+ const errors={PLAZO_REAGENDAMIENTO:"No es posible reagendar: se superó el tiempo límite de la política aplicable.",FECHAS_NO_DISPONIBLES:"Las fechas seleccionadas están ocupadas o bloqueadas.",FECHAS_INVALIDAS:"Selecciona nuevas fechas futuras y una estancia de 1 a 30 noches.",RESERVA_NO_ACTIVA:"Solo se pueden reagendar reservas de prueba confirmadas.",MOVIMIENTOS_PENDIENTES:"Resuelve primero los pagos o reembolsos pendientes.",COTIZACION_CAMBIO:"La cotización cambió. Vuelve a consultar las fechas.",PAGO_ADICIONAL_REQUERIDO:"Se necesita aprobar el pago adicional simulado antes de confirmar.",REEMBOLSO_NO_CUBIERTO:"No se pudo asignar el excedente a los pagos existentes."};
+ return reply({error:errors[result?.message]||"No se pudo completar el reagendamiento."},result?.code==="22023"||result?.code==="23P01"?409:result?.code==="42501"?403:502);
+ }return reply(result);
+}
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -357,6 +372,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="admin_reschedule") return await rescheduleAction(request,env,body);
       if(body?.action==="admin_finance") return await financeAction(request,env,body);
       if(body?.action==="admin_block") return await adminBlockAction(request,env,body);
       if(body?.action==="admin_purge_booking") return await adminPurgeBooking(request,env,body);
