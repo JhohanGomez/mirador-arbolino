@@ -123,6 +123,19 @@ async function adminSpecialRate(request,env,body){
   if(result?.id!==id||result?.activo!==(operacion!=="eliminar"))return reply({error:"No se pudo verificar el resultado."},502);
   return reply(result);
 }
+const accommodationColors=new Set(["#193a2c","#34634b","#527c58","#78936b","#a9bd7a","#c4cfa7","#46524d","#68736e","#8c9690","#a5a9a0","#bfc5bf","#d0d4cf","#634a36","#85664a","#a38464","#b69a62","#c1a58b","#d8c6ae"]);
+async function saveAccommodationColor(request,env,body){
+ if(!previewAllowed(request))return reply({error:"Personalización disponible solo en Preview."},403);
+ const token=tokenFrom(request);if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+ const {id,color,expected}=body;
+ if(![1,2].includes(id)||!accommodationColors.has(color)||!accommodationColors.has(expected))return reply({error:"Selecciona un color de la paleta."},400);
+ const url=new URL("/rest/v1/alojamientos",env.SUPABASE_URL);url.searchParams.set("id","eq."+id);url.searchParams.set("color_admin","eq."+expected);url.searchParams.set("select","id,color_admin");
+ const res=await fetch(url,{method:"PATCH",headers:{...authHeaders(env,token),Prefer:"return=representation"},body:JSON.stringify({color_admin:color})});
+ const rows=await res.json().catch(()=>null);
+ if(!res.ok)return reply({error:"No se pudo guardar el color."},502);
+ if(!Array.isArray(rows)||rows.length!==1||rows[0].color_admin!==color)return reply({error:"El color cambió en otra sesión. Actualiza el panel."},409);
+ return reply({alojamiento:rows[0]});
+}
 async function saveRates(request,env,body) {
   if(!previewAllowed(request))return reply({error:"Edición disponible solo en Preview."},403);
   const token=tokenFrom(request);
@@ -134,7 +147,7 @@ async function saveRates(request,env,body) {
   url.searchParams.set("id","eq."+id);
   url.searchParams.set("precio_noche","eq."+expectedWeekend);
   url.searchParams.set("precio_noche_entre_semana",expectedWeekday===null?"is.null":"eq."+expectedWeekday);
-  url.searchParams.set("select","id,nombre,capacidad,precio_noche,precio_noche_entre_semana");
+  url.searchParams.set("select","id,nombre,capacidad,precio_noche,precio_noche_entre_semana,color_admin");
   const res=await fetch(url,{method:"PATCH",headers:{...authHeaders(env,token),Prefer:"return=representation"},body:JSON.stringify({precio_noche:weekend,precio_noche_entre_semana:weekday})});
   if(!res.ok)return reply({error:"No se pudieron guardar las tarifas."},502);
   const updated=await res.json();
@@ -352,6 +365,7 @@ export async function onRequest({request,env}) {
       if(body?.action==="admin_list") return await adminListAction(request,env,body);
       if(body?.action==="admin_cancel") return await adminCancelAction(request,env,body);
       if(body?.action==="admin_special_rate") return await adminSpecialRate(request,env,body);
+      if(body?.action==="save_accommodation_color") return await saveAccommodationColor(request,env,body);
       if(body?.action==="save_rates") return await saveRates(request,env,body);
       if(body?.action==="test_booking") return await previewBooking(request,env,body);
       if(body?.action==="logout") {
@@ -377,7 +391,7 @@ export async function onRequest({request,env}) {
     if(!await verify(env,token)) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});
     // Fixed table and column lists; no arbitrary queries or mutations from the browser.
     const [alojamientos,reservas,clientes]=await Promise.all([
-      rows(env,token,"alojamientos","id,nombre,capacidad,precio_noche,precio_noche_entre_semana","id.asc"),
+      rows(env,token,"alojamientos","id,nombre,capacidad,precio_noche,precio_noche_entre_semana,color_admin","id.asc"),
       rows(env,token,"reservas","id,cliente_id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,fecha_reserva","fecha_entrada.desc,id.desc"),
       rows(env,token,"clientes","id,nombre,apellido,email,telefono,fecha_registro","id.desc")
     ]);

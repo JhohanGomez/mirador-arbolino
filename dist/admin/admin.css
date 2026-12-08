@@ -134,3 +134,18 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
 .dash-tooltip{min-height:20px;margin:8px 0;color:var(--muted);font-size:12px}.dash-values{font-size:12px;color:var(--muted);margin:8px 0}.dash-values summary{cursor:pointer}.dash-values .tablewrap{margin-top:8px}.dash-empty{padding:42px 12px;text-align:center;color:var(--muted);background:#f4f2e9;border-radius:8px}
 .dash-pie-layout{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);align-items:center;gap:24px}.dash-pie{width:100%;max-width:220px}.dash-pie-legend{display:grid;gap:6px}.dash-pie-item{display:flex;gap:8px;align-items:center;text-align:left;border:none;border-bottom:1px solid #e0e3d6;padding:8px 4px;font-size:12px}.dash-pie-item span:nth-child(2){flex:1}.dash-pie-item strong{white-space:nowrap;font-size:11px}
 @media(max-width:720px){.dashboard-card{padding:12px}.dash-pie-layout{grid-template-columns:1fr;justify-items:center}.dash-pie-legend{width:100%}.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* One persisted accommodation identity, independent of status colors. */
+.accommodation-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.accommodation-picker{position:relative;display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.accommodation-color-trigger{width:24px;height:24px;min-width:24px;border-radius:50%;border:1px solid rgba(25,58,44,.3);padding:0;box-shadow:0 0 0 3px var(--white),0 0 0 4px #cbd4c3}
+.accommodation-color-trigger:not(:disabled):hover{transform:scale(1.09);box-shadow:0 0 0 3px var(--white),0 0 0 4px #70886a}
+.accommodation-palette{position:absolute;left:0;top:calc(100% + 10px);z-index:20;width:270px;max-width:calc(100vw - 42px);padding:14px;background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(25,58,44,.17);font-family:system-ui,sans-serif;font-size:12px;font-weight:400}
+.accommodation-palette strong{font-size:13px;font-weight:600}.accommodation-color-group p{margin:8px 0 5px}
+.accommodation-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}.accommodation-swatch{aspect-ratio:1;width:100%;border-radius:50%;border:1px solid rgba(25,58,44,.23);padding:0;position:relative}
+.accommodation-swatch[aria-pressed=true]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--acc-ink)}.accommodation-swatch:not(:disabled):hover{transform:scale(1.1);box-shadow:0 0 0 2px var(--white),0 0 0 3px #78936b}
+.accommodation-color-message{font-size:11px;color:var(--muted);font-weight:400;line-height:1.4;max-width:180px}.accommodation-color-message:empty{display:none}
+.accommodation-badge{display:inline-block;background:var(--acc-color);color:var(--acc-ink);padding:4px 8px;border-radius:5px;font-weight:550;font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:normal;vertical-align:middle;max-width:100%}
+.cal-day .accommodation-calendar-confirmed,.cal-legend .accommodation-calendar-confirmed{background:var(--acc-color);color:var(--acc-ink);border:1px solid transparent}
+.cal-day .accommodation-calendar-state,.cal-legend .accommodation-calendar-state{border-left:4px solid var(--acc-color)}
+@media(max-width:720px){.accommodation-palette{left:auto;right:-60px;max-width:min(270px,calc(100vw - 32px))}}
