@@ -230,12 +230,12 @@ async function adminCancelAction(request,env,body) {
   if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
   const token=tokenFrom(request);
   if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
-  const {modo,id,estado,motivo}=body;
-  if(!["real","prueba"].includes(modo)||!Number.isSafeInteger(id)||id<1||typeof motivo!=="string"||motivo.trim().length<1||motivo.length>500||
+  const {modo,id,estado,categoria,nota}=body;
+  if(!["real","prueba"].includes(modo)||!Number.isSafeInteger(id)||id<1||!["reagendamiento","emergencia_medica","motivos_economicos","otros"].includes(categoria)||typeof nota!=="string"||nota.length>400||
      !(modo==="real"?estado==="pendiente":["pendiente","retenida","confirmada"].includes(estado)))
     return reply({error:"Esta reserva no puede cancelarse desde el panel por ahora."},400);
-  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_cancelar",env.SUPABASE_URL),{
-    method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_modo:modo,p_id:id,p_estado:estado,p_motivo:motivo.trim()})});
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_cancelar_v2",env.SUPABASE_URL),{
+    method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_modo:modo,p_id:id,p_estado:estado,p_categoria:categoria,p_nota:nota.trim()})});
   const result=await res.json().catch(()=>null);
   if(!res.ok)return reply({error:result?.message==="RESERVA_CAMBIO"?"La reserva cambió. Actualiza los resultados e inténtalo nuevamente.":"No se pudo cancelar la reserva."},result?.message==="RESERVA_CAMBIO"?409:502);
   if(result?.id!==id||result?.estado!=="cancelada")return reply({error:"No se pudo verificar la cancelación. Actualiza los resultados."},502);
@@ -272,7 +272,7 @@ async function adminPurgeBooking(request,env,body){
   if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
   const {origen,id,confirmacion,estado,entrada,salida,referencia}=body;
   if(!["real","prueba"].includes(origen)||!Number.isSafeInteger(id)||id<1||confirmacion!=="ELIMINAR "+(origen==="real"?"A-":"B-")+id||
-    !["cancelada","vencida","retenida"].includes(estado)||!validDate(entrada)||!validDate(salida)||
+    !["cancelada","vencida","retenida","pendiente","confirmada"].includes(estado)||!validDate(entrada)||!validDate(salida)||
     !(referencia===null||typeof referencia==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referencia)))return reply({error:"Confirmación o datos de reserva inválidos."},400);
   const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_purgar_reserva",env.SUPABASE_URL),{
     method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_origen:origen,p_id:id,p_confirmacion:confirmacion,p_estado:estado,p_entrada:entrada,p_salida:salida,p_referencia:referencia})});
@@ -293,7 +293,14 @@ async function financeList(request,env,token){
   if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
   const params=new URL(request.url).searchParams,tipo=params.get("tipo"),pagina=Number(params.get("pagina")||1),buscar=params.get("buscar")||"";
   if(!["pagos","reembolsos","reservas"].includes(tipo)||!Number.isSafeInteger(pagina)||pagina<1||pagina>10000||buscar.length>120)return reply({error:"Filtros inválidos."},400);
-  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_finanzas_listar",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_tipo:tipo,p_pagina:pagina,p_buscar:buscar})});
+  
+  let rpc="arbolino_admin_finanzas_listar",payload={p_tipo:tipo,p_pagina:pagina,p_buscar:buscar};
+  if(tipo==="pagos"){
+    const desde=params.get("desde")||null,hasta=params.get("hasta")||null,cliente=params.get("cliente")||"",estado=params.get("estado")||null,metodo=params.get("metodo")||null,alojamiento=params.get("alojamiento")||null;
+    if((desde&&!validDate(desde))||(hasta&&!validDate(hasta))||(desde&&hasta&&desde>hasta)||cliente.length>120||(estado&&!["pendiente","aprobado","rechazado","vencido"].includes(estado))||(metodo&&!["Efectivo","Transferencia","Nequi","Tarjeta","Otro"].includes(metodo))||(alojamiento&&!["1","2"].includes(alojamiento)))return reply({error:"Filtros de pagos inválidos."},400);
+    rpc="arbolino_admin_pagos_filtrar";payload={p_buscar:buscar,p_pagina:pagina,p_desde:desde,p_hasta:hasta,p_cliente:cliente,p_estado:estado,p_metodo:metodo,p_alojamiento:alojamiento?Number(alojamiento):null};
+  }
+  const res=await fetch(new URL("/rest/v1/rpc/"+rpc,env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify(payload)});
   const result=await res.json().catch(()=>null);
   if(!res.ok||!result||!Array.isArray(result.rows)||!Number.isSafeInteger(result.total)||!result.resumen)return reply({error:"No se pudieron consultar los movimientos financieros."},502);
   return reply(result);
@@ -316,6 +323,17 @@ async function financeAction(request,env,body){
   }
   if(result?.id!==id||result?.estado!==estado)return reply({error:"No se pudo verificar el movimiento. Actualiza antes de reintentar."},502);
   return reply(result);
+}
+
+async function dashboardQuery(request,env,token){
+ if(!previewAllowed(request))return reply({error:"Dashboards disponibles solo en Preview."},403);
+ if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+ const q=new URL(request.url).searchParams,desde=q.get("desde"),hasta=q.get("hasta"),origen=q.get("origen"),acc=q.get("alojamiento")||null,grupo=q.get("grupo"),fecha=q.get("fecha"),estado=q.get("estado");
+ if(!validDate(desde)||!validDate(hasta)||hasta<desde||(Date.parse(hasta)-Date.parse(desde))/86400000>1095||!["prueba","real"].includes(origen)||(acc&&!["1","2"].includes(acc))||!["mes","semana","dia"].includes(grupo)||(grupo==="dia"&&(Date.parse(hasta)-Date.parse(desde))/86400000>92)||!["creacion","llegada"].includes(fecha)||!["todas","confirmada","cancelada","pendiente","retenida","vencida"].includes(estado))return reply({error:"Revisa los filtros: máximo 3 años, o 93 días para agrupación diaria."},400);
+ const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_dashboard",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_desde:desde,p_hasta:hasta,p_origen:origen,p_alojamiento:acc?Number(acc):null,p_grupo:grupo,p_fecha_reserva:fecha,p_estado_reserva:estado})});
+ const result=await res.json().catch(()=>null);
+ if(!res.ok||!result||!["caja","reservas","cancelaciones"].every(x=>Array.isArray(result[x])))return reply({error:"No se pudieron consultar las métricas."},502);
+ return reply(result);
 }
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
@@ -352,6 +370,7 @@ export async function onRequest({request,env}) {
     }
     if(request.method!=="GET") return reply({error:"Método no permitido."},405,{Allow:"GET, POST"});
     const token=tokenFrom(request);
+    if(new URL(request.url).searchParams.get("action")==="dashboard") return await dashboardQuery(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="finance_list") return await financeList(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="admin_calendar") return await adminCalendar(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="test_calendar") return await previewCalendar(request,env,token);
