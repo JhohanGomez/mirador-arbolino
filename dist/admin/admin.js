@@ -75,6 +75,43 @@ function renderAdminList(v,type){
 const calNow=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
 const calParts=Object.fromEntries(calNow.map(x=>[x.type,x.value]));
 let calMonth=calParts.year+"-"+calParts.month,calSelected=calMonth+"-"+calParts.day,calFilter="all",calGeneration=0;
+
+function renderSpecialRates(v,a){
+  const section=el("section",null,"special-rates"),header=el("div",null,"special-rates-header"),add=el("button","+ Agregar tarifa especial","primary");
+  add.type="button";add.addEventListener("click",()=>openSpecialRate(null));header.append(el("h2","Tarifas especiales"),add);
+  section.append(header,el("p","Estas tarifas prevalecen durante las noches seleccionadas. Al finalizar se aplican los precios habituales. Las reservas existentes conservan su importe.","muted"));
+  const rates=data.tarifas_especiales;
+  if(!Array.isArray(rates)){section.append(el("p","No se pudieron cargar las tarifas especiales.","muted"));v.append(section);return;}
+  table(section,["Nombre","Alojamiento","Desde","Hasta (incl.)","COP / noche","Acciones"],rates.map(r=>{
+    const action=el("div",null,"row-action"),edit=iconButton("edit","Editar","edit-action");
+    edit.addEventListener("click",()=>openSpecialRate(r));action.append(edit);
+    return [r.nombre,a.rows.find(x=>x.id===r.alojamiento_id)?.nombre||r.alojamiento_id,dateDisplay(r.fecha_inicio),dateDisplay(r.fecha_fin),money(r.precio_noche),action];
+  }));
+  v.append(section);
+}
+function openSpecialRate(r){
+  if(document.querySelector("dialog.booking-dialog"))return;
+  const d=el("dialog",null,"booking-dialog"),form=el("form",null,"booking-form"),fields=el("div",null,"booking-fields"),msg=el("p",null,"rate-status");msg.setAttribute("role","status");
+  function field(label,control){const l=el("label",label);l.append(control);fields.append(l);return control;}
+  function input(label,type,value){const i=el("input");i.type=type;i.value=value??"";i.required=true;return field(label,i);}
+  const acc=el("select");for(const a of data.alojamientos.rows){const o=el("option",a.nombre);o.value=String(a.id);acc.append(o);}acc.value=String(r?.alojamiento_id||1);field("Alojamiento",acc);
+  const name=input("Nombre de la tarifa","text",r?.nombre);name.maxLength=100;name.placeholder="Ej. Semana Santa";
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const start=input("Desde (incluido)","date",r?.fecha_inicio>=today?r.fecha_inicio:today),end=input("Hasta (incluido)","date",r?.fecha_fin||today);start.min=end.min=today;
+  const price=input("Precio por noche · COP","number",r?.precio_noche);price.min="1";price.max="1000000000";price.step="1";
+  const actions=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button","Guardar tarifa especial","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());actions.append(close,save);
+  form.append(el("h2",r?"Editar tarifa especial":"Agregar tarifa especial"),el("p","La fecha final también recibe la tarifa especial. Los importes de reservas anteriores no cambian.","muted"),fields,msg,actions);
+  const id=r?.id||crypto.randomUUID();let busy=false,remove=null;
+  function setBusy(v){busy=v;save.disabled=close.disabled=v;if(remove)remove.disabled=v;}
+  async function submit(payload,success){
+    setBusy(true);msg.textContent="Guardando...";
+    try{await request({action:"admin_special_rate",id,...payload});d.close();await load();$("status").textContent=success;}
+    catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}finally{setBusy(false);}
+  }
+  if(r){const danger=el("div",null,"client-delete-section");remove=iconButton("trash","Eliminar tarifa especial","danger-action");remove.addEventListener("click",()=>{if(!busy&&window.confirm("¿Eliminar esta tarifa especial? Las futuras reservas volverán a la tarifa habitual."))submit({operacion:"eliminar",version:r.version},"Tarifa eliminada.");});danger.append(el("p","Al eliminarla se recuperan los precios habituales para futuras reservas.","muted"),remove);form.append(danger);}
+  d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());d.addEventListener("cancel",e=>{if(busy)e.preventDefault();});d.showModal();
+  form.addEventListener("submit",e=>{e.preventDefault();if(busy||!form.reportValidity())return;if(end.value<start.value){msg.textContent="La fecha final debe ser igual o posterior al inicio.";return;}if(!window.confirm("¿Guardar esta tarifa para futuras reservas?"))return;submit({operacion:r?"editar":"crear",version:r?.version,alojamiento:Number(acc.value),nombre:name.value.trim(),inicio:start.value,fin:end.value,precio:price.valueAsNumber},"Tarifa especial guardada.");});
+}
 function renderRates(v,a){
   v.append(el("p","Las tarifas se guardan en la base de datos compartida. Los cambios afectan el catálogo de reservas, incluso en Production. Las reservas existentes conservan sus importes.","notice"));
   for(const item of a.rows){
@@ -101,6 +138,7 @@ function renderRates(v,a){
       finally{save.disabled=wd.disabled=we.disabled=false;}
     });v.append(card);
   }
+  renderSpecialRates(v,a);
 }
 function iso(d){return d.toISOString().slice(0,10);}
 function shiftMonth(n){const [y,m]=calMonth.split("-").map(Number),d=new Date(Date.UTC(y,m-1+n,1));if(d.getUTCFullYear()<2000||d.getUTCFullYear()>2099)return;calMonth=iso(d).slice(0,7);calSelected=calMonth+"-01";render();}
@@ -244,7 +282,7 @@ function openBookingEditor(r,refresh,calendarAdd=false){
     guests.max=String(a.capacidad);const start=new Date(ent.value+"T00:00:00Z"),end=new Date(sal.value+"T00:00:00Z"),n=(end-start)/86400000;
     if(!(n>=1&&n<=30)){total.textContent="Selecciona entre 1 y 30 noches.";return;}
     let v=0;if(r&&r.alojamiento_id===Number(acc.value)&&r.fecha_entrada===ent.value&&r.fecha_salida===sal.value&&r.precio_total!=null)v=Number(r.precio_total);
-    else for(let i=0;i<n;i++){const day=(start.getUTCDay()+i)%7;v+=Number([0,5,6].includes(day)?a.precio_noche:a.precio_noche_entre_semana??a.precio_noche);}
+    else for(let i=0;i<n;i++){const day=(start.getUTCDay()+i)%7,date=iso(new Date(start.getTime()+i*86400000));const rate=data.tarifas_especiales.find(t=>t.alojamiento_id===a.id&&t.fecha_inicio<=date&&date<=t.fecha_fin);v+=Number(rate?rate.precio_noche:[0,5,6].includes(day)?a.precio_noche:a.precio_noche_entre_semana??a.precio_noche);}
     total.textContent=n+" noche"+(n!==1?"s":"")+" · Total estimado: "+money(v);
   }
   [acc,ent,sal].forEach(i=>i.addEventListener("change",estimate));estimate();

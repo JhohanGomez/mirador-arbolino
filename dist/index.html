@@ -3061,6 +3061,8 @@
               opcion.dataset.capacidad = item.capacidad;
               opcion.dataset.precio = item.precio_noche ?? "";
               opcion.dataset.precioEntreSemana = item.precio_noche_entre_semana ?? item.precio_noche ?? "";
+              if(!Array.isArray(item.tarifas_especiales))throw Error("Tarifas especiales no disponibles");
+              opcion.dataset.tarifasEspeciales=JSON.stringify(item.tarifas_especiales);
               return opcion;
             });
           if (!opciones.length) {
@@ -3338,7 +3340,7 @@
         const reference = nights * weekend;
         const initial = quote.total * percent / 100;
         price.hidden = false;
-        const discounted = reference > quote.total;
+        const discounted = !quote.special && reference > quote.total;
         let draw = false;
         if (discounted) {
           const oldText = bookingMoney.format(reference);
@@ -3361,13 +3363,16 @@
         setBookingText(total, bookingMoney.format(quote.total));
       }
       function calculateStayPrice(start, end, weekday, weekend) {
-        let weekdays = 0, weekends = 0;
-        for (let day = start; day < end; day += 86400000) {
-          const dow = new Date(day).getUTCDay();
-          if (dow === 5 || dow === 6 || dow === 0) weekends++;
-          else weekdays++;
+        let weekdays=0,weekends=0,total=0,special=false;
+        const rates=JSON.parse(accommodation.selectedOptions[0]?.dataset.tarifasEspeciales||"[]");
+        for(let day=start;day<end;day+=86400000){
+          const d=new Date(day),dow=d.getUTCDay(),date=d.toISOString().slice(0,10),isWeekend=[0,5,6].includes(dow);
+          if(isWeekend)weekends++;else weekdays++;
+          const rate=rates.find(t=>t.fecha_inicio<=date&&date<=t.fecha_fin);
+          if(rate)special=true;
+          total+=rate?Number(rate.precio_noche):(isWeekend?weekend:weekday);
         }
-        return { weekdays, weekends, total: weekdays * weekday + weekends * weekend };
+        return {weekdays,weekends,total,special};
       }
       let bookingRequest = null;
       let bookingSubmitting = false;
@@ -3425,6 +3430,7 @@
               feedback.append(link);
             }
             if(data.code==="FECHAS_NO_DISPONIBLES") cargarDisponibilidad();
+            if(data.code==="TARIFA_ACTUALIZADA") cargarAlojamientos();
             if(["RETENCION_VENCIDA","SOLICITUD_NO_ACTIVA","SOLICITUD_REUTILIZADA"].includes(data.code))bookingRequest=null;
             return;
           }

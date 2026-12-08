@@ -97,3 +97,5 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
 .calendar-type{display:grid;gap:6px;margin:12px 0;font-size:12px}
 .calendar-type select,.booking-fields textarea{width:100%;padding:10px;border:1px solid var(--line);background:transparent;font:inherit;color:inherit;min-width:0}
 .booking-fields textarea{resize:vertical}
+
+.special-rates{margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}.special-rates-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.special-rates-header h2,.special-rates-header .primary{margin:0}.special-rates .tablewrap td,.special-rates .tablewrap th{padding:9px 10px}.special-rates .tablewrap td{font-size:12px}.special-rates .tablewrap th{font-size:10px}

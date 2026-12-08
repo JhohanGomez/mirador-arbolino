@@ -95,6 +95,34 @@ async function previewCalendar(request,env,token) {
   return reply({reservas:result.rows.filter(r=>r.fecha_salida>mes+"-01"&&!(r.origen==="real"&&r.estado==="confirmada")).map(r=>({fecha_entrada:r.fecha_entrada,fecha_salida:r.fecha_salida,retencion_hasta:r.estado==="retenida"?r.retencion_hasta:null}))});
 }
 
+
+async function specialRates(env,token){
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const url=new URL("/rest/v1/tarifas_especiales",env.SUPABASE_URL);
+  url.searchParams.set("select","id,alojamiento_id,nombre,fecha_inicio,fecha_fin,precio_noche,version");
+  url.searchParams.set("activo","eq.true");url.searchParams.set("fecha_fin","gte."+today);url.searchParams.set("order","fecha_inicio.asc,id.asc");url.searchParams.set("limit","1000");
+  const res=await fetch(url,{headers:authHeaders(env,token)});
+  if(!res.ok)throw Error("Special rates unavailable");
+  const rows=await res.json();if(!Array.isArray(rows)||rows.length>=1000)throw Error("Invalid special rates");return rows;
+}
+async function adminSpecialRate(request,env,body){
+  if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {operacion,id,version,alojamiento,inicio,fin,nombre,precio}=body;
+  if(!["crear","editar","eliminar"].includes(operacion)||typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||(operacion!=="crear"&&(!Number.isSafeInteger(version)||version<1)))return reply({error:"Solicitud inválida."},400);
+  if(operacion!=="eliminar"&&(![1,2].includes(alojamiento)||!validDate(inicio)||!validDate(fin)||fin<inicio||typeof nombre!=="string"||!nombre.trim()||nombre.length>100||!Number.isSafeInteger(precio)||precio<1||precio>1000000000))return reply({error:"Revisa los datos de la tarifa."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_tarifa_especial",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p:{operacion,id,version,alojamiento,inicio,fin,nombre,precio}})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok){
+    if(result?.code==="23P01")return reply({error:"Ya existe una tarifa especial para este alojamiento en parte de esas fechas."},409);
+    if(result?.message==="TARIFA_CAMBIO")return reply({error:"La tarifa cambió. Actualiza el panel."},409);
+    if(result?.code==="22023")return reply({error:"Revisa el importe y las fechas: desde hoy hasta los próximos 365 días."},400);
+    return reply({error:"No se pudo guardar la tarifa especial."},502);
+  }
+  if(result?.id!==id||result?.activo!==(operacion!=="eliminar"))return reply({error:"No se pudo verificar el resultado."},502);
+  return reply(result);
+}
 async function saveRates(request,env,body) {
   if(!previewAllowed(request))return reply({error:"Edición disponible solo en Preview."},403);
   const token=tokenFrom(request);
@@ -274,6 +302,7 @@ export async function onRequest({request,env}) {
       if(body?.action==="admin_save_booking") return await adminSaveBooking(request,env,body);
       if(body?.action==="admin_list") return await adminListAction(request,env,body);
       if(body?.action==="admin_cancel") return await adminCancelAction(request,env,body);
+      if(body?.action==="admin_special_rate") return await adminSpecialRate(request,env,body);
       if(body?.action==="save_rates") return await saveRates(request,env,body);
       if(body?.action==="test_booking") return await previewBooking(request,env,body);
       if(body?.action==="logout") {
@@ -303,7 +332,7 @@ export async function onRequest({request,env}) {
     ]);
     if(previewAllowed(request)){
       const [r,c]=await Promise.all([unifiedQuery(env,token,{p_tipo:"reservas",p_buscar:"",p_mes:null,p_estado:null,p_alojamiento:null,p_pagina:1}),unifiedQuery(env,token,{p_tipo:"clientes",p_buscar:"",p_mes:null,p_estado:null,p_alojamiento:null,p_pagina:1})]);
-      return reply({alojamientos,reservas:r,clientes:c});
+      return reply({alojamientos,reservas:r,clientes:c,tarifas_especiales:await specialRates(env,token)});
     }
     return reply({alojamientos,reservas,clientes});
   } catch {return reply({error:"No se pudo completar la solicitud. Intenta nuevamente."},502);}
