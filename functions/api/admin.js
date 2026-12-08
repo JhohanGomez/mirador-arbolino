@@ -363,6 +363,22 @@ async function rescheduleAction(request,env,body){
  return reply({error:errors[result?.message]||"No se pudo completar el reagendamiento."},result?.code==="22023"||result?.code==="23P01"?409:result?.code==="42501"?403:502);
  }return reply(result);
 }
+
+async function checkoutPreview(request,env,body){
+ if(!previewAllowed(request))return reply({error:"El simulador solo está disponible en Preview."},403);
+ const token=tokenFrom(request);if(!await verify(env,token))return reply({error:"Inicia sesión como administrador para continuar la prueba."},401);
+ const {operacion,referencia,solicitud,intento,resultado,metodo}=body;
+ const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+ if(!["estado","intentar","resolver"].includes(operacion)||!uuid(referencia)||!uuid(solicitud)||(operacion!=="estado"&&(!uuid(intento)||!["aprobado","rechazado","pendiente","vencido"].includes(resultado)))||(operacion==="intentar"&&!["Nequi","Tarjeta","Transferencia"].includes(metodo))||(operacion==="resolver"&&resultado==="pendiente"))return reply({error:"Solicitud de pago inválida."},400);
+ const res=await fetch(new URL("/rest/v1/rpc/arbolino_checkout_prueba",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p:{operacion,referencia,solicitud,intento,resultado,metodo}})});
+ const data=await res.json().catch(()=>null);
+ if(!res.ok){
+ const errors={CHECKOUT_NO_ENCONTRADO:"La sesión de prueba no está disponible.",PAGO_EN_PROCESO:"Ya existe un pago pendiente. Consulta su estado antes de intentar nuevamente.",INTENTO_INVALIDO:"El intento de pago no corresponde a esta reserva.",INTENTO_RESUELTO:"El intento ya tiene un resultado definitivo.",LIMITE_INTENTOS:"Se alcanzó el límite de intentos de esta prueba.",PAGO_YA_REGISTRADO:"Ya existe un pago registrado. Consulta el estado.",RESERVA_NO_ACTIVA:"La retención ya no está activa."};
+ return reply({error:errors[data?.message]||"No se pudo verificar el pago. Consulta el estado o reintenta la misma operación.",code:data?.message||"CHECKOUT_ERROR"},data?.code==="42501"?403:data?.code==="22023"||data?.code==="23P01"?409:502);
+ }
+ if(data?.prueba!==true||data.referencia!==referencia||!["retenida","confirmada","vencida","cancelada","pendiente"].includes(data.estado)||!Number.isFinite(Number(data.total))||!Number.isFinite(Number(data.pagado))||!Number.isFinite(Number(data.saldo))||!Number.isFinite(Date.parse(data.ahora)))return reply({error:"No se pudo verificar el resultado del simulador."},502);
+ return reply(data);
+}
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -383,6 +399,7 @@ export async function onRequest({request,env}) {
       if(body?.action==="admin_special_rate") return await adminSpecialRate(request,env,body);
       if(body?.action==="save_accommodation_color") return await saveAccommodationColor(request,env,body);
       if(body?.action==="save_rates") return await saveRates(request,env,body);
+      if(body?.action==="test_checkout") return await checkoutPreview(request,env,body);
       if(body?.action==="test_booking") return await previewBooking(request,env,body);
       if(body?.action==="logout") {
         const token=tokenFrom(request);

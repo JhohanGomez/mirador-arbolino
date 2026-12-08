@@ -2037,6 +2037,24 @@
       .relief-map .button {
         margin-top: 10px;
       }
+
+      /* Private preview payment experience; no payment credentials collected. */
+      #test-booking-result{padding:24px;border:1px solid #c5cabb;border-radius:12px;background:#faf9f4;color:#193a2c;display:grid;gap:14px}
+      #test-booking-result[hidden]{display:none}
+      .checkout-heading{display:grid;gap:4px}.checkout-kicker{font-size:10px;font-weight:650;letter-spacing:1.4px;color:#68736e}
+      #test-booking-result .checkout-heading h3{margin:0;font-size:23px}
+      #test-booking-result .checkout-state{border-left:3px solid #a9bd7a;background:#e8eddc;padding:12px;margin:0;font-size:14px}
+      #test-booking-result .checkout-state.warning{border-color:#b69a62;background:#f4ead5}
+      .checkout-summary{margin:0;display:grid;gap:0}.checkout-summary div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;border-bottom:1px solid #d5dccb;padding:7px 0;font-size:13px}.checkout-summary dt{color:#647060}.checkout-summary dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
+      .checkout-timer{display:flex;align-items:center;justify-content:space-between;padding:12px;background:#e8eddc;border-radius:6px;gap:10px;font-size:13px}.checkout-timer strong{font-variant-numeric:tabular-nums;font-size:22px}
+      .checkout-method{display:grid;gap:5px;font-size:13px}.checkout-method select{width:100%;padding:10px;border:1px solid #c5cabb;background:#fffdf7;color:#193a2c;font:inherit}
+      .checkout-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.checkout-controls p{grid-column:1/-1}
+      #test-booking-result .checkout-button{border:1px solid #9aab94;background:#fffdf7;color:#193a2c;padding:11px 12px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer;width:auto;min-width:0;white-space:normal}
+      #test-booking-result .checkout-button.primary{background:#193a2c;color:#fff;border-color:#193a2c}
+      #test-booking-result .checkout-button:disabled{opacity:.5;cursor:not-allowed}
+      #test-booking-result .checkout-disclaimer{font-size:12px;color:#647060;line-height:1.5}
+      @media(max-width:480px){#test-booking-result{padding:15px}.checkout-controls{grid-template-columns:1fr}}
+      @media print{body:has(#test-booking-result:not([hidden])) *{visibility:hidden}#test-booking-result:not([hidden]),#test-booking-result:not([hidden]) *{visibility:visible}#test-booking-result:not([hidden]){position:absolute;top:0;left:0;width:100%;background:#fff;border:0}#test-booking-result .checkout-button{display:none!important}}
     </style>
   </head>
   <body>
@@ -3376,11 +3394,91 @@
       }
       let bookingRequest = null;
       let bookingSubmitting = false;
-      let confirmationTimer;
+      let confirmationTimer,checkoutPoll,checkoutState=null,checkoutBusy=false,checkoutUncertain=null,checkoutChoice="Nequi",checkoutClockOffset=0,checkoutSession=null;
       const previewOrigin = "https://feature-reservas-politicas-p.mirador-arbolino.pages.dev";
+
+      const checkoutKey="arbolino-preview-checkout-v1";
+      const checkoutResult=()=>document.querySelector("#test-booking-result");
+      function saveCheckout(session){checkoutSession=session;try{if(session)sessionStorage.setItem(checkoutKey,JSON.stringify(session));else sessionStorage.removeItem(checkoutKey);}catch{}}
+      function checkoutElement(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(cls)node.className=cls;return node;}
+      function checkoutButton(label,action,cls=""){const b=checkoutElement("button",label,"checkout-button "+cls);b.type="button";b.disabled=checkoutBusy;b.addEventListener("click",action);return b;}
+      function checkoutNotice(text){const feedback=document.querySelector("#booking-feedback");feedback.textContent=text;}
+      function stopCheckoutTimers(){clearTimeout(confirmationTimer);clearTimeout(checkoutPoll);}
+      function checkoutActive(){return checkoutState?.estado==="retenida";}
+      async function checkoutCall(operation={operacion:"estado"}){
+        if(!checkoutSession||checkoutBusy)return;
+        checkoutBusy=true;clearTimeout(checkoutPoll);
+        const session=checkoutSession;
+        const feedback=document.querySelector("#booking-feedback");
+        checkoutResult().querySelectorAll("button,select").forEach(b=>b.disabled=true);
+        feedback.textContent=operation.operacion==="estado"?"Consultando estado...":"Procesando pago simulado...";
+        const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),15000);
+        try{
+          const res=await fetch("/api/admin",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"test_checkout",referencia:session.referencia,solicitud:session.solicitud,...operation}),signal:ctrl.signal});
+          const data=await res.json().catch(()=>({}));
+          if(!res.ok){
+            if(res.status===401){feedback.textContent="Inicia sesión como administrador para continuar.";const link=checkoutElement("a"," Iniciar sesión");link.href="/admin/";link.target="_blank";link.rel="noopener";feedback.append(link);return;}
+            if(res.status===409){checkoutUncertain=null;feedback.textContent=data.error||"Consulta el estado antes de continuar.";return;}
+            throw Error(data.error||"No se pudo verificar el resultado.");
+          }
+          if(checkoutSession!==session||data.prueba!==true||data.referencia!==session.referencia||!Number.isFinite(Date.parse(data.ahora)))throw Error("Resultado no verificable.");
+          checkoutState=data;checkoutClockOffset=Date.parse(data.ahora)-Date.now();checkoutUncertain=null;feedback.textContent="";
+          if(data.estado!=="retenida")cargarDisponibilidad();
+        }catch(e){if(operation.operacion!=="estado")checkoutUncertain=operation;feedback.textContent="No se pudo verificar la respuesta. No se generará otro intento: reintenta la misma operación o consulta el estado.";}
+        finally{clearTimeout(timeout);checkoutBusy=false;if(checkoutSession===session){renderCheckout();scheduleCheckout();}}
+      }
+      function scheduleCheckout(){
+        stopCheckoutTimers();
+        if(!checkoutSession||!checkoutActive())return;
+        const update=()=>{
+          const seconds=Math.max(0,Math.ceil((Date.parse(checkoutState.retencion_hasta)-Date.now()-checkoutClockOffset)/1000));
+          const clock=checkoutResult().querySelector("[data-checkout-clock]");if(clock)clock.textContent=seconds?Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"00:00";
+          if(seconds)confirmationTimer=setTimeout(update,1000);
+          else{checkoutResult().querySelectorAll("[data-checkout-pay]").forEach(b=>b.disabled=true);if(!checkoutBusy)checkoutCall();else confirmationTimer=setTimeout(update,1000);}
+        };update();
+        if(!checkoutBusy)checkoutPoll=setTimeout(()=>checkoutCall(),checkoutState.intento?.estado==="pendiente"?5000:15000);
+      }
+      function renderCheckout(){
+        const root=checkoutResult();root.replaceChildren();root.hidden=false;
+        const header=checkoutElement("div",null,"checkout-heading");
+        header.append(checkoutElement("span","ENTORNO DE PRUEBA","checkout-kicker"),checkoutElement("h3",checkoutState?.estado==="confirmada"?"Reserva confirmada (simulada)":checkoutState?.estado==="vencida"?"Retención vencida":checkoutState?.estado==="cancelada"?"Reserva cancelada":"Checkout simulado"));
+        root.append(header);
+        if(!checkoutState){root.append(checkoutElement("p","Consulta el estado para recuperar tu sesión de prueba."),checkoutButton("Consultar estado",()=>checkoutCall(),"primary"));return;}
+        const d=checkoutState,active=checkoutActive(),pay=d.intento;
+        const status=checkoutElement("p",d.estado==="confirmada"?"Pago de prueba aprobado.":d.estado==="vencida"?"El plazo terminó y las fechas ya no están retenidas.":d.estado==="cancelada"?"Esta reserva ya fue cancelada.":pay?.estado==="pendiente"?"Pago en procesamiento. Conserva la retención hasta su vencimiento.":pay?.estado==="rechazado"?"Pago rechazado. Puedes intentar nuevamente mientras la retención esté activa.":pay?.estado==="vencido"?"El intento de pago venció. Puedes intentar nuevamente si queda tiempo.":"Selecciona un método y simula el resultado del pago.","checkout-state "+(d.estado==="confirmada"?"success":d.estado==="vencida"||pay?.estado==="rechazado"?"warning":""));
+        root.append(status);
+        const details=checkoutElement("dl",null,"checkout-summary");
+        const values=[["Reserva",d.codigo||"En proceso"],["Referencia",d.referencia],["Alojamiento",d.alojamiento===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Total",bookingMoney.format(Number(d.total))],["Importe a pagar",bookingMoney.format(Math.max(0,Number(d.importe_anticipo)-Number(d.pagado)))],["Pago recibido (simulado)",bookingMoney.format(Number(d.pagado))],["Saldo",bookingMoney.format(Number(d.saldo))]];
+        for(const [label,value] of values){const row=checkoutElement("div");row.append(checkoutElement("dt",label),checkoutElement("dd",value));details.append(row);}root.append(details);
+        if(active){
+          const timer=checkoutElement("div",null,"checkout-timer");const clock=checkoutElement("strong","--:--");clock.dataset.checkoutClock="";timer.append(checkoutElement("span","Tiempo de retención restante"),clock);root.append(timer);
+          if(checkoutUncertain){root.append(checkoutButton("Reintentar la misma operación",()=>checkoutCall(checkoutUncertain),"primary"));}
+          else if(pay?.estado==="pendiente"){
+            const controls=checkoutElement("div",null,"checkout-controls");controls.append(checkoutElement("p","Simular respuesta final del proveedor:"));
+            if(pay.checkout)for(const [state,label] of [["aprobado","Aprobar pago pendiente"],["rechazado","Rechazar pago pendiente"],["vencido","Vencer intento"]]){const b=checkoutButton(label,()=>checkoutCall({operacion:"resolver",intento:pay.id,resultado:state}),state==="aprobado"?"primary":"");b.dataset.checkoutPay="";controls.append(b);}
+            else controls.append(checkoutElement("p","Este pago pendiente se gestiona desde Administración."));
+            root.append(controls);
+          }else{
+            const methodLabel=checkoutElement("label","Método de pago (sin datos bancarios)","checkout-method"),method=checkoutElement("select");
+            for(const name of ["Nequi","Tarjeta","Transferencia"]){const opt=checkoutElement("option",name);opt.value=name;method.append(opt);}method.value=checkoutChoice;method.addEventListener("change",()=>checkoutChoice=method.value);methodLabel.append(method);root.append(methodLabel);
+            const controls=checkoutElement("div",null,"checkout-controls");controls.append(checkoutElement("p","Elige el resultado de prueba:"));
+            for(const [state,label] of [["aprobado","Simular pago aprobado"],["rechazado","Simular rechazo"],["pendiente","Simular pendiente"],["vencido","Simular intento vencido"]]){const b=checkoutButton(label,()=>checkoutCall({operacion:"intentar",intento:crypto.randomUUID(),resultado:state,metodo:checkoutChoice}),state==="aprobado"?"primary":"");b.dataset.checkoutPay="";controls.append(b);}
+            root.append(controls);
+          }
+          root.append(checkoutButton("Consultar estado",()=>checkoutCall()));
+        }else{
+          if(d.estado==="confirmada"){
+            const receipt=checkoutButton("Imprimir comprobante de prueba",()=>window.print(),"primary");root.append(receipt);
+          }
+          root.append(checkoutButton("Iniciar otra reserva de prueba",()=>{stopCheckoutTimers();saveCheckout(null);checkoutState=null;checkoutUncertain=null;bookingRequest=null;root.hidden=true;root.replaceChildren();checkoutNotice("");cargarDisponibilidad();}));
+        }
+        root.append(checkoutElement("p","Simulación privada. No se cobra dinero ni se envían correos. Los registros pertenecen exclusivamente a las tablas de prueba.","checkout-disclaimer"));
+      }
+      function restoreCheckout(){try{const saved=JSON.parse(sessionStorage.getItem(checkoutKey)||"null");if(saved&&typeof saved.referencia==="string"&&typeof saved.solicitud==="string"){saveCheckout(saved);renderCheckout();checkoutCall();}}catch{}}
       bookingForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (bookingSubmitting) return;
+        if(checkoutSession){checkoutNotice("Termina o consulta la reserva de prueba actual antes de iniciar otra.");checkoutResult().scrollIntoView({behavior:"smooth",block:"nearest"});return;}
         const feedback = document.querySelector("#booking-feedback");
         if (location.origin !== previewOrigin) {
           feedback.textContent = "Abre el enlace oficial de Preview para realizar la prueba.";
@@ -3435,29 +3533,18 @@
             return;
           }
           if(!data.prueba||data.estado!=="retenida"||!data.referencia||!Number.isFinite(Date.parse(data.retencion_hasta)))throw new Error("Respuesta inválida");
+
           feedback.textContent="";
-          result.replaceChildren();
-          const title=document.createElement("h3");title.textContent="Reserva de prueba registrada";result.append(title);
-          const lines=[
-            ["Referencia",data.referencia],["Client ID (prueba)",String(data.cliente_id)],["Identidad",data.identidad_revision?"Revisión de posible duplicado":"Sin revisión pendiente"],["Alojamiento",alojamiento===1?"Casa del Árbol":"La Cabaña"],
-            ["Llegada",formatDate(entrada)],["Salida",formatDate(salida)],["Huéspedes",String(payload.huespedes)],
-            ["Total",bookingMoney.format(data.total)],["A pagar (simulado)",bookingMoney.format(data.importe_anticipo)],
-            ["Saldo",bookingMoney.format(data.saldo)],["Estado","Retenida · Sin pago"]];
-          for(const [label,value] of lines){const row=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+": ";row.append(strong,document.createTextNode(value));result.append(row);}
-          const expiry=document.createElement("p");result.append(expiry);
-          const notice=document.createElement("p");notice.textContent="No es una reserva confirmada. No se realizó ningún cobro y no se afectó la disponibilidad real.";result.append(notice);
-          clearTimeout(confirmationTimer);
-          function tick(){
-            const seconds=Math.max(0,Math.ceil((Date.parse(data.retencion_hasta)-Date.now())/1000));
-            expiry.textContent=seconds?"Retención de prueba: "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"Retención de prueba vencida.";
-            if(seconds)confirmationTimer=setTimeout(tick,1000);else cargarDisponibilidad();
-          }
-          result.hidden=false;tick();result.focus();
+          saveCheckout({referencia:data.referencia,solicitud:bookingRequest.id});
+          checkoutState={...data,codigo:null,alojamiento,entrada,salida,huespedes:payload.huespedes,pagado:0,intento:null};
+          renderCheckout();result.focus();
+          await checkoutCall();
           cargarDisponibilidad();
         }catch(error){feedback.textContent="No pudimos verificar la solicitud. Reintenta con los mismos datos para evitar duplicados.";}
         finally{clearTimeout(timeout);bookingSubmitting=false;boton.disabled=accommodation.disabled;}
       });
 
+      window.addEventListener("pageshow",()=>{if(!checkoutSession)restoreCheckout();});
       let calendarView = new Date(
         new Date().getFullYear(),
         new Date().getMonth(),
