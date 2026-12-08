@@ -179,8 +179,27 @@ function openReservationDetails(r){
   if(r.cancelada_en)item("Fecha de cancelación",dateDisplay(r.cancelada_en));
   if(r.motivo_cancelacion)item("Motivo de cancelación",r.motivo_cancelacion);
   section.append(grid);
-  const close=el("button","Cerrar","primary");close.type="button";close.addEventListener("click",()=>d.close());section.append(close);
-  d.append(section);document.body.append(d);d.addEventListener("close",()=>d.remove());d.showModal();
+  const close=el("button","Cerrar","primary");close.type="button";close.addEventListener("click",()=>d.close());
+  const actions=el("div",null,"detail-footer"),danger=iconButton("trash","Eliminar permanentemente","danger-action");
+  const hint=el("p",null,"purge-hint"),msg=el("p",null,"purge-message");msg.setAttribute("role","status");
+  const code=r.codigo||((r.origen==="real"?"A-":"B-")+r.id),state=reservationState(r);
+  const allowed=["cancelada","vencida"].includes(state)&&["real","prueba"].includes(r.origen);
+  danger.disabled=!allowed;hint.textContent=allowed?"Solo para registros creados por error o capacitación. Se eliminará la reserva de la base de datos y de los futuros informes; el cliente se conservará.":"Para eliminar un registro incorrecto, primero cancela la reserva o espera a que venza la retención.";
+  danger.addEventListener("click",async()=>{
+    if(!allowed||danger.disabled)return;
+    const phrase="ELIMINAR "+code;
+    const typed=window.prompt("Esta operación es permanente y no genera reembolsos. Utilízala únicamente para registros incorrectos o de capacitación.\n\nEscribe "+phrase+" para confirmar.");
+    if(typed===null)return;
+    if(typed.trim()!==phrase){msg.textContent="Confirmación incorrecta. No se eliminó la reserva.";return;}
+    danger.disabled=close.disabled=true;msg.textContent="Eliminando…";
+    try{
+      await request({action:"admin_purge_booking",origen:r.origen,id:r.id,confirmacion:phrase,estado:r.estado_original||r.estado,entrada:r.fecha_entrada,salida:r.fecha_salida,referencia:r.referencia??null});
+      d.close();await load();$("status").textContent="Reserva #"+code+" eliminada permanentemente.";
+    }catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else msg.textContent=e.message;}
+    finally{danger.disabled=!allowed;close.disabled=false;}
+  });
+  actions.append(danger,close);section.append(hint,msg,actions);
+  d.append(section);document.body.append(d);d.addEventListener("close",()=>d.remove());d.addEventListener("cancel",e=>{if(close.disabled)e.preventDefault();});d.showModal();
 }
 
 function bookingActions(parent,r,refresh){

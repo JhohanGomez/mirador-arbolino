@@ -208,6 +208,28 @@ async function adminClientAction(request,env,body){
   if(!Number.isSafeInteger(result?.id)||result.operacion!==operacion)return reply({error:"No se pudo verificar el resultado. Actualiza el panel."},502);
   return reply(result);
 }
+
+async function adminPurgeBooking(request,env,body){
+  if(!previewAllowed(request))return reply({error:"Gestión disponible solo en Preview."},403);
+  const token=tokenFrom(request);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {origen,id,confirmacion,estado,entrada,salida,referencia}=body;
+  if(!["real","prueba"].includes(origen)||!Number.isSafeInteger(id)||id<1||confirmacion!=="ELIMINAR "+(origen==="real"?"A-":"B-")+id||
+    !["cancelada","vencida","retenida"].includes(estado)||!validDate(entrada)||!validDate(salida)||
+    !(referencia===null||typeof referencia==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referencia)))return reply({error:"Confirmación o datos de reserva inválidos."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_purgar_reserva",env.SUPABASE_URL),{
+    method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_origen:origen,p_id:id,p_confirmacion:confirmacion,p_estado:estado,p_entrada:entrada,p_salida:salida,p_referencia:referencia})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok){
+    if(result?.message==="RESERVA_CAMBIO")return reply({error:"La reserva cambió o ya no existe. Actualiza el panel."},409);
+    if(result?.message==="RESERVA_ACTIVA")return reply({error:"Cancela la reserva antes de eliminarla permanentemente."},409);
+    if(["GESTION_FINANCIERA_REQUERIDA","DEPENDENCIAS_REQUERIDAS"].includes(result?.message)||result?.code==="23503")return reply({error:"La eliminación está protegida por registros relacionados o financieros."},409);
+    if(result?.code==="42501")return reply({error:"Acceso no autorizado."},403);
+    return reply({error:"No se pudo eliminar la reserva. Actualiza y comprueba su estado."},502);
+  }
+  if(result?.id!==id||result?.eliminada!==true)return reply({error:"No se pudo verificar la eliminación. Actualiza el panel."},502);
+  return reply(result);
+}
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -217,6 +239,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="admin_purge_booking") return await adminPurgeBooking(request,env,body);
       if(body?.action==="admin_client") return await adminClientAction(request,env,body);
       if(body?.action==="admin_save_booking") return await adminSaveBooking(request,env,body);
       if(body?.action==="admin_list") return await adminListAction(request,env,body);
