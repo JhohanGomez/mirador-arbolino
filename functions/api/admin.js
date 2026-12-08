@@ -287,6 +287,36 @@ async function adminPurgeBooking(request,env,body){
   if(result?.id!==id||result?.eliminada!==true)return reply({error:"No se pudo verificar la eliminación. Actualiza el panel."},502);
   return reply(result);
 }
+
+async function financeList(request,env,token){
+  if(!previewAllowed(request))return reply({error:"Finanzas disponible solo en Preview."},403);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const params=new URL(request.url).searchParams,tipo=params.get("tipo"),pagina=Number(params.get("pagina")||1),buscar=params.get("buscar")||"";
+  if(!["pagos","reembolsos","reservas"].includes(tipo)||!Number.isSafeInteger(pagina)||pagina<1||pagina>10000||buscar.length>120)return reply({error:"Filtros inválidos."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_finanzas_listar",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p_tipo:tipo,p_pagina:pagina,p_buscar:buscar})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok||!result||!Array.isArray(result.rows)||!Number.isSafeInteger(result.total)||!result.resumen)return reply({error:"No se pudieron consultar los movimientos financieros."},502);
+  return reply(result);
+}
+async function financeAction(request,env,body){
+  if(!previewAllowed(request))return reply({error:"Finanzas disponible solo en Preview."},403);
+  const token=tokenFrom(request);if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const {operacion,id,reserva_id,pago_id,importe,metodo,estado,motivo,referencia}=body;
+  const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+  if(!["crear_pago","resolver_pago","crear_reembolso","resolver_reembolso"].includes(operacion)||!uuid(id))return reply({error:"Solicitud inválida."},400);
+  if(operacion.startsWith("crear")&&(!Number.isFinite(importe)||importe<=0||importe>1000000000||Math.abs(importe*100-Math.round(importe*100))>0.00001||!["Efectivo","Transferencia","Nequi","Tarjeta","Otro"].includes(metodo)||typeof referencia!=="string"||referencia.length>120))return reply({error:"Revisa el importe, método y referencia."},400);
+  if(operacion==="crear_pago"&&(!Number.isSafeInteger(reserva_id)||reserva_id<1||!["pendiente","aprobado","rechazado","vencido"].includes(estado)))return reply({error:"Selecciona una reserva de prueba y un estado válido."},400);
+  if(operacion==="crear_reembolso"&&(!uuid(pago_id)||typeof motivo!=="string"||!motivo.trim()||motivo.length>500||!["pendiente","completado","rechazado"].includes(estado)))return reply({error:"Revisa el pago, motivo y estado del reembolso."},400);
+  if((operacion==="resolver_pago"&&!["aprobado","rechazado","vencido"].includes(estado))||(operacion==="resolver_reembolso"&&!["completado","rechazado"].includes(estado)))return reply({error:"Resultado inválido."},400);
+  const res=await fetch(new URL("/rest/v1/rpc/arbolino_admin_finanzas",env.SUPABASE_URL),{method:"POST",headers:authHeaders(env,token),body:JSON.stringify({p:{operacion,id,reserva_id,pago_id,importe,metodo,estado,motivo,referencia}})});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok){
+    const messages={RESERVA_PRUEBA_REQUERIDA:"Selecciona una reserva válida de prueba (B-).",RESERVA_NO_ACTIVA:"La reserva ya no está activa. No se puede aprobar este pago.",IMPORTE_SUPERA_SALDO:"El importe supera el saldo pendiente.",ANTICIPO_INSUFICIENTE:"El primer pago debe cubrir el anticipo requerido.",REEMBOLSO_PENDIENTE:"Resuelve primero el reembolso pendiente.",PAGO_NO_APROBADO:"Solo se pueden reembolsar pagos aprobados.",REEMBOLSO_SUPERA_PAGO:"El importe supera el saldo disponible para devolver.",MOVIMIENTO_CAMBIO:"El movimiento cambió. Actualiza el panel.",DATOS_INVALIDOS:"Revisa los datos del movimiento."};
+    return reply({error:messages[result?.message]||"No se pudo registrar el movimiento."},result?.code==="22023"?409:result?.code==="42501"?403:502);
+  }
+  if(result?.id!==id||result?.estado!==estado)return reply({error:"No se pudo verificar el movimiento. Actualiza antes de reintentar."},502);
+  return reply(result);
+}
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -296,6 +326,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="admin_finance") return await financeAction(request,env,body);
       if(body?.action==="admin_block") return await adminBlockAction(request,env,body);
       if(body?.action==="admin_purge_booking") return await adminPurgeBooking(request,env,body);
       if(body?.action==="admin_client") return await adminClientAction(request,env,body);
@@ -321,6 +352,7 @@ export async function onRequest({request,env}) {
     }
     if(request.method!=="GET") return reply({error:"Método no permitido."},405,{Allow:"GET, POST"});
     const token=tokenFrom(request);
+    if(new URL(request.url).searchParams.get("action")==="finance_list") return await financeList(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="admin_calendar") return await adminCalendar(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="test_calendar") return await previewCalendar(request,env,token);
     if(!await verify(env,token)) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});

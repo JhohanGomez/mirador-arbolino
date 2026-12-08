@@ -12,9 +12,114 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 function table(parent,columns,rows){const wrap=el("div",null,"tablewrap"),t=el("table"),head=el("thead"),tr=el("tr");columns.forEach(c=>tr.append(el("th",c)));head.append(tr);t.append(head);const body=el("tbody");if(!rows.length){const r=el("tr"),c=el("td","Sin registros");c.colSpan=columns.length;r.append(c);body.append(r);}else rows.forEach(row=>{const r=el("tr");row.forEach(v=>{const cell=el("td");if(v instanceof Node)cell.append(v);else cell.textContent=v??"—";r.append(cell);});body.append(r);});t.append(body);wrap.append(t);parent.append(wrap);}
 function countText(x){return x.total==null?String(x.rows.length)+" visibles":String(x.total);}
 function note(parent,x){parent.append(el("p","Se muestran hasta 100 registros recientes. Total: "+countText(x)+".","muted"));}
-function render(){if(!data)return;const v=$("view");v.replaceChildren();const titles={resumen:"Resumen",reservas:"Reservas",clientes:"Clientes",alojamientos:"Alojamientos y tarifas",calendario:"Calendario"};$("page-title").textContent=titles[tab];document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});const a=data.alojamientos,r=data.reservas,c=data.clientes;const names=new Map(a.rows.map(x=>[x.id,x.nombre]));const reservationRows=r.rows.map(x=>["#"+(x.codigo||x.id),names.get(x.alojamiento_id)||x.alojamiento_id,x.fecha_entrada,x.fecha_salida,x.huespedes,money(x.precio_total),x.estado]);if(tab==="resumen"){const cards=el("div",null,"cards");[["Alojamientos",countText(a)],["Reservas",countText(r)],["Clientes",countText(c)]].forEach(([title,n])=>{const m=el("div",null,"metric");m.append(el("span",title,"muted"),el("strong",n));cards.append(m);});v.append(cards,el("h2","Reservas registradas"));table(v,["Referencia","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado"],reservationRows.slice(0,5));v.append(el("p","Los ingresos cobrados, saldos y devoluciones se incorporarán cuando exista el registro de pagos. No se estiman a partir de reservas pendientes.","muted"));}else if(tab==="reservas"||tab==="clientes"){renderAdminList(v,tab);}else if(tab==="calendario"){renderCalendarAdmin(v);}else{renderRates(v,a);}}
+function render(){if(!data)return;const v=$("view");v.replaceChildren();const titles={resumen:"Resumen",reservas:"Reservas",clientes:"Clientes",alojamientos:"Alojamientos y tarifas",calendario:"Calendario",pagos:"Pagos",reembolsos:"Reembolsos"};$("page-title").textContent=titles[tab];document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});const a=data.alojamientos,r=data.reservas,c=data.clientes;const names=new Map(a.rows.map(x=>[x.id,x.nombre]));const reservationRows=r.rows.map(x=>["#"+(x.codigo||x.id),names.get(x.alojamiento_id)||x.alojamiento_id,x.fecha_entrada,x.fecha_salida,x.huespedes,money(x.precio_total),x.estado]);if(tab==="resumen"){const cards=el("div",null,"cards");[["Alojamientos",countText(a)],["Reservas",countText(r)],["Clientes",countText(c)]].forEach(([title,n])=>{const m=el("div",null,"metric");m.append(el("span",title,"muted"),el("strong",n));cards.append(m);});v.append(cards,el("h2","Reservas registradas"));table(v,["Referencia","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado"],reservationRows.slice(0,5));v.append(el("p","Consulta Pagos y Reembolsos para revisar movimientos simulados. Una reserva confirmada no acredita dinero recibido.","muted"));}else if(tab==="reservas"||tab==="clientes"){renderAdminList(v,tab);}else if(tab==="calendario"){renderCalendarAdmin(v);}else if(tab==="pagos"||tab==="reembolsos"){renderFinance(v,tab);}else{renderRates(v,a);}}
 
 
+
+const financeMoney=v=>v==null?"—":new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(v));
+const financeMethods=["Efectivo","Transferencia","Nequi","Tarjeta","Otro"];
+const financeState={pendiente:"Pendiente",aprobado:"Aprobado",rechazado:"Rechazado",vencido:"Vencido",completado:"Completado"};
+let financeFilters={pagos:{buscar:"",pagina:1},reembolsos:{buscar:"",pagina:1},reservas:{buscar:"",pagina:1}};
+function financeQuery(tipo,pagina=1,buscar=""){return request(null,"?"+new URLSearchParams({action:"finance_list",tipo,pagina:String(pagina),buscar}));}
+function financeTag(state){return el("span",financeState[state]||state,"state-tag finance-state-"+state);}
+function financeButton(label,fn,cls=""){const b=el("button",label,cls);b.type="button";b.addEventListener("click",fn);return b;}
+function financeReference(id){const x=el("div",null,"finance-reference");x.append(el("small",id));return x;}
+function financeError(e,target){if(e.status===401){loggedOut();$("status").textContent=e.message;}else target.textContent=e.message;}
+function financeCards(v,s,type){const cards=el("div",null,"cards finance-cards");const values=type==="pagos"?[["Cobros simulados",s.cobrado],["Saldo por cobrar · confirmadas",s.saldo],["Neto simulado",Number(s.cobrado)-Number(s.devuelto)]]:[["Reembolsos completados",s.devuelto],["Reembolsos pendientes",s.reembolsos_pendientes],["Neto simulado",Number(s.cobrado)-Number(s.devuelto)]];for(const [title,amount] of values){const card=el("div",null,"metric");card.append(el("span",title,"muted"),el("strong",financeMoney(amount)));cards.append(card);}v.append(cards);}
+function renderFinance(v,type){
+  v.append(el("p","MODO DE PRUEBA · Todos los movimientos de esta sección son simulados. No cobran ni devuelven dinero y no forman parte de los ingresos reales.","notice finance-notice"));
+  const body=el("section",null,"finance-view");v.append(body);body.textContent="Cargando movimientos...";
+  const f=financeFilters[type];
+  financeQuery(type,f.pagina,f.buscar).then(result=>{
+    if(!body.isConnected||tab!==type)return;
+    body.replaceChildren();financeCards(body,result.resumen,type);
+    const toolbar=el("div",null,"finance-header"),title=el("h2",type==="pagos"?"Movimientos de pago":"Movimientos de reembolso");
+    toolbar.append(title,financeButton(type==="pagos"?"+ Registrar pago simulado":"+ Registrar reembolso simulado",()=>openFinanceEditor(type==="pagos"?"pago":"reembolso",null),"primary"));body.append(toolbar);
+    financeTable(body,type,result);
+    if(type==="pagos"){const balances=el("section",null,"finance-balances");body.append(balances);renderBalances(balances);}
+    else body.append(el("p","Para elegir un pago aprobado y conocer el importe disponible para devolver, también puedes abrir Pagos y pulsar Reembolsar.","muted"));
+  }).catch(e=>{if(body.isConnected)financeError(e,body);});
+}
+function financeSearch(parent,type,result,callback){
+  const f=financeFilters[type],form=el("form",null,"finance-search"),input=el("input"),search=el("button","Buscar"),clear=financeButton("Limpiar",()=>{f.buscar="";f.pagina=1;callback();});
+  input.type="search";input.placeholder=type==="reservas"?"ID B- o nombre del cliente":"ID de reserva, movimiento o referencia";input.maxLength=120;input.value=f.buscar;input.setAttribute("aria-label","Buscar");search.type="submit";form.append(input,search,clear);parent.append(form);
+  form.addEventListener("submit",e=>{e.preventDefault();f.buscar=input.value.trim();f.pagina=1;callback();});
+  return ()=>{const pager=el("div",null,"list-pager"),prev=financeButton("Anterior",()=>{f.pagina--;callback();}),next=financeButton("Siguiente",()=>{f.pagina++;callback();});prev.disabled=f.pagina<=1;next.disabled=f.pagina*25>=result.total;pager.append(prev,el("span","Página "+f.pagina+" · "+result.total+" registros","muted"),next);parent.append(pager);};
+}
+function financeTable(parent,type,result){
+  const finish=financeSearch(parent,type,result,render);
+  if(type==="pagos")table(parent,["Pago ID","Reserva","Método","Importe","Estado","Registro","Acciones"],result.rows.map(r=>{
+    const actions=el("div",null,"finance-row-actions");
+    actions.append(financeButton("Ver",()=>openFinanceDetails("pago",r)));
+    if(r.estado==="pendiente")actions.append(financeButton("Resolver",()=>openFinanceResolve("pago",r)));
+    if(r.estado==="aprobado"&&Number(r.disponible_reembolso)>0)actions.append(financeButton("Reembolsar",()=>openFinanceEditor("reembolso",r)));
+    return [financeReference(r.id),r.codigo,r.metodo,financeMoney(r.importe),financeTag(r.estado),dateDisplay(r.creado_en),actions];
+  }));
+  else table(parent,["Reembolso ID","Reserva","Método","Importe","Estado","Registro","Acciones"],result.rows.map(r=>{
+    const actions=el("div",null,"finance-row-actions");actions.append(financeButton("Ver",()=>openFinanceDetails("reembolso",r)));if(r.estado==="pendiente")actions.append(financeButton("Resolver",()=>openFinanceResolve("reembolso",r)));
+    return [financeReference(r.id),r.codigo,r.metodo,financeMoney(r.importe),financeTag(r.estado),dateDisplay(r.creado_en),actions];
+  }));finish();
+}
+function renderBalances(parent){
+  parent.replaceChildren(el("h2","Saldos por reserva de prueba"),el("p","El saldo exigible de una reserva cancelada o vencida no se calcula automáticamente; la penalización y el reembolso requieren revisión.","muted"));
+  const area=el("div");parent.append(area);area.textContent="Cargando reservas...";
+  const f=financeFilters.reservas;
+  financeQuery("reservas",f.pagina,f.buscar).then(result=>{
+    if(!area.isConnected)return;area.replaceChildren();const finish=financeSearch(area,"reservas",result,()=>renderBalances(parent));
+    table(area,["Reserva","Cliente","Estado","Total","Cobrado","Devuelto","Saldo","Acciones"],result.rows.map(r=>{
+      const active=["confirmada","pendiente","retenida"].includes(r.estado);
+      const b=financeButton("Registrar pago",()=>openFinanceEditor("pago",r));b.disabled=!active||Number(r.saldo)<=0;
+      return [r.codigo,r.cliente,reservationStateLabel(r.estado),financeMoney(r.precio_total),financeMoney(r.pagado),financeMoney(r.devuelto),active?financeMoney(r.saldo):"Revisar",b];
+    }));finish();
+  }).catch(e=>{if(area.isConnected)financeError(e,area);});
+}
+function financeDialog(title,description){
+  if(document.querySelector("dialog.booking-dialog"))return null;
+  const d=el("dialog",null,"booking-dialog finance-dialog"),form=el("form",null,"booking-form"),fields=el("div",null,"booking-fields"),msg=el("p",null,"rate-status");msg.setAttribute("role","status");
+  form.append(el("h2",title),el("p",description,"notice finance-notice"),fields,msg);d.append(form);document.body.append(d);d.addEventListener("close",()=>d.remove());
+  function field(label,control){const l=el("label",label);l.append(control);fields.append(l);return control;}
+  function input(label,type,value,required=true){const i=el("input");i.type=type;i.value=value??"";i.required=required;return field(label,i);}
+  function select(label,values,selected){const s=el("select");for(const [id,title] of values){const o=el("option",title);o.value=id;s.append(o);}s.value=selected;return field(label,s);}
+  return {d,form,fields,msg,input,select,field};
+}
+function financeSubmit(dialog,buttonLabel,payload){
+  const {d,form,msg}=dialog,actions=el("div",null,"booking-actions"),close=financeButton("Cerrar",()=>d.close()),save=el("button",buttonLabel,"primary");save.type="submit";actions.append(close,save);form.append(actions);d.addEventListener("cancel",e=>{if(save.disabled)e.preventDefault();});d.showModal();
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();if(save.disabled||!form.reportValidity())return;
+    let body;try{body=payload();}catch(e){msg.textContent=e.message;return;}
+    if(!window.confirm("¿Registrar este movimiento SIMULADO? No se procesará dinero real."))return;
+    save.disabled=close.disabled=true;msg.textContent="Guardando...";
+    try{await request({action:"admin_finance",...body});d.close();await load();$("status").textContent="Movimiento simulado registrado correctamente.";}
+    catch(e){financeError(e,msg);}finally{save.disabled=close.disabled=false;}
+  });
+}
+function openFinanceEditor(kind,r){
+  const isPayment=kind==="pago",dialog=financeDialog(isPayment?"Registrar pago simulado":"Registrar reembolso simulado","Solo para pruebas. El sistema no enviará dinero ni datos a una pasarela.");
+  if(!dialog)return;
+  const {input,select}=dialog;
+  const target=input(isPayment?"ID de reserva de prueba (B-)":"ID del pago aprobado","text",isPayment?r?.codigo:r?.id);if(r)target.readOnly=true;
+  const amount=input("Importe · COP","number",isPayment?(r?Math.min(Number(r.saldo),r.estado==="retenida"&&r.importe_anticipo!=null?Number(r.importe_anticipo):Number(r.saldo)):null):r?.disponible_reembolso);amount.min="0.01";amount.step="0.01";amount.max=String((isPayment?r?.saldo:r?.disponible_reembolso)??1000000000);
+  const method=select("Método simulado",financeMethods.map(x=>[x,x]),r?.metodo||"Transferencia");
+  const states=isPayment?["aprobado","pendiente","rechazado","vencido"]:["pendiente","completado","rechazado"];
+  const state=select("Estado",states.map(s=>[s,financeState[s]]),isPayment?"aprobado":"pendiente");
+  const reference=input("Referencia externa (opcional)","text","",false);reference.maxLength=120;
+  const reason=isPayment?null:input("Motivo de devolución","text","");if(reason)reason.maxLength=500;
+  const id=crypto.randomUUID();
+  financeSubmit(dialog,isPayment?"Registrar pago":"Registrar reembolso",()=>{
+    if(isPayment){const match=target.value.trim().match(/^B-([1-9]\d*)$/i);if(!match)throw Error("Introduce una reserva de prueba con ID B- seguido de su número.");return {operacion:"crear_pago",id,reserva_id:Number(match[1]),importe:amount.valueAsNumber,metodo:method.value,estado:state.value,referencia:reference.value.trim()};}
+    const pid=target.value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pid))throw Error("Introduce el ID completo de un pago aprobado.");return {operacion:"crear_reembolso",id,pago_id:pid,importe:amount.valueAsNumber,metodo:method.value,estado:state.value,referencia:reference.value.trim(),motivo:reason.value.trim()};
+  });
+}
+function openFinanceResolve(kind,r){
+  const d=financeDialog("Resolver "+kind+" pendiente","Movimiento simulado de "+financeMoney(r.importe)+" · Reserva "+r.codigo+".");if(!d)return;
+  const state=d.select("Resultado", (kind==="pago"?["aprobado","rechazado","vencido"]:["completado","rechazado"]).map(s=>[s,financeState[s]]),kind==="pago"?"aprobado":"completado");
+  financeSubmit(d,"Confirmar resultado",()=>({operacion:kind==="pago"?"resolver_pago":"resolver_reembolso",id:r.id,estado:state.value}));
+}
+function openFinanceDetails(kind,r){
+  const d=financeDialog(kind==="pago"?"Detalle de pago":"Detalle de reembolso","Registro simulado · No representa dinero real.");if(!d)return;
+  for(const [label,value] of [["ID",r.id],["Reserva",r.codigo],["Importe",financeMoney(r.importe)],["Método",r.metodo],["Estado",financeState[r.estado]],["Referencia",r.referencia],["Fecha de registro",dateDisplay(r.creado_en)],["Pago asociado",r.pago_id],["Motivo",r.motivo],["Fecha efectiva",dateDisplay(r.pagado_en||r.devuelto_en)]]){if(value==null)continue;const cell=el("div",null,"finance-detail-field");cell.append(el("small",label,"muted"),el("strong",value));d.fields.append(cell);}
+  d.form.append(financeButton("Cerrar",()=>d.d.close(),"primary"));d.d.showModal();
+}
 function defaultFilters(){return {buscar:"",mes:"",estado:"",alojamiento:"",pagina:1};}
 let listFilters={reservas:defaultFilters(),clientes:defaultFilters()};
 let listGeneration=0;

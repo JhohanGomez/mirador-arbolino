@@ -99,3 +99,28 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
 .booking-fields textarea{resize:vertical}
 
 .special-rates{margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}.special-rates-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.special-rates-header h2,.special-rates-header .primary{margin:0}.special-rates .tablewrap td,.special-rates .tablewrap th{padding:9px 10px}.special-rates .tablewrap td{font-size:12px}.special-rates .tablewrap th{font-size:10px}
+
+/* Refined Arbolino sidebar and financial workspaces. */
+.workspace{grid-template-columns:232px minmax(0,1fr)}
+.admin-sidebar{padding:22px 14px;background:#e9eddf;border-right:1px solid #d5dccb;display:flex;flex-direction:column;min-width:0}
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:8px 8px 17px;border-bottom:1px solid #d1d8c6}
+.sidebar-mark{display:grid;place-items:center;background:var(--green);color:#e4edcc;border-radius:11px;width:38px;height:38px;flex-shrink:0}
+.sidebar-mark svg{width:24px;height:24px}.sidebar-brand strong{display:block;font-size:15px;line-height:1.3}.sidebar-brand small,.sidebar-footer small{display:block;font-size:10px;color:var(--muted)}
+.admin-sidebar nav{display:grid;gap:19px;margin:20px 0 24px}
+.nav-group{display:grid;gap:4px}.nav-label{margin:0 10px 4px;color:#647060;font-size:10px;font-weight:650;letter-spacing:1.1px;text-transform:uppercase}
+.admin-sidebar nav button{display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:10px;border:1px solid transparent;border-radius:9px;font-size:12px;line-height:1.45;font-weight:520;color:var(--green);white-space:normal}
+.admin-sidebar nav button svg{width:18px;height:18px;flex:0 0 18px;color:#587456}
+.admin-sidebar nav button[aria-current]{background:var(--green);color:#fff;box-shadow:0 3px 7px rgba(25,58,44,.12)}.admin-sidebar nav button[aria-current] svg{color:#d7e4b4}
+.sidebar-footer{display:flex;align-items:center;gap:8px;border-top:1px solid #d1d8c6;padding:14px 8px 0;margin-top:auto;font-size:11px}
+.preview-dot{width:7px;height:7px;border-radius:50%;background:#7d9a64;flex:none}
+.finance-notice{border-radius:8px}.finance-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 12px}.finance-header h2,.finance-header button{margin:0}
+.finance-cards .metric{border-radius:10px}.finance-cards .metric strong{font-size:clamp(20px,2.1vw,30px);overflow-wrap:anywhere}
+.finance-search{display:flex;gap:8px;align-items:center;margin:10px 0}.finance-search input{min-width:0;flex:1;padding:10px;border:1px solid var(--line);background:var(--white)}
+.finance-view .tablewrap td,.finance-view .tablewrap th{padding:10px 8px;white-space:normal;overflow-wrap:anywhere}.finance-view .tablewrap td{font-size:12px}.finance-view .tablewrap th{font-size:10px}.finance-view table{min-width:680px}
+.finance-reference{max-width:145px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}.finance-reference small{font-size:10px}
+.finance-row-actions{display:flex;gap:4px;flex-wrap:wrap}.finance-row-actions button,.finance-balances td button{font-size:11px;padding:5px 8px;border-radius:5px;margin:0}
+.finance-state-aprobado,.finance-state-completado{background:#dce9d9;color:#34634b}.finance-state-pendiente{background:#f4e6b7;color:#715417}.finance-state-rechazado,.finance-state-vencido{background:#eee2dc;color:#873e34}
+.finance-detail-field{border-bottom:1px solid var(--line);min-width:0;padding:8px 0}.finance-detail-field strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.finance-balances{margin-top:30px}
+@media(min-width:1000px){.admin-sidebar{position:sticky;top:0;align-self:start;min-height:75vh}}
+@media(max-width:720px){.workspace{display:block}.admin-sidebar{border-right:none;border-bottom:1px solid var(--line);padding:12px}.sidebar-brand{padding:0 0 10px}.admin-sidebar nav{display:flex;gap:14px;overflow:auto;margin:10px 0}.nav-group{display:flex;align-items:center;gap:5px}.nav-label,.sidebar-footer{display:none}.admin-sidebar nav button{white-space:nowrap;width:auto;padding:8px 10px}.admin-sidebar nav button svg{width:16px;height:16px;flex-basis:16px}.finance-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
