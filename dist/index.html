@@ -869,7 +869,11 @@
         justify-content: center;
         padding: 4px 14px 4px 0;
       }
-      .payment-choices .payment-choice:last-child { margin-bottom: 0; }
+      .payment-choices .payment-choice:last-of-type { margin-bottom: 0; }
+      .payment-checkin-note{font-size:11px;line-height:1.5;color:#526356;margin:8px 0 0;padding-left:22px;max-width:230px;animation:payment-note-in .2s ease-out}
+      .payment-checkin-note[hidden]{display:none!important}
+      @keyframes payment-note-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+      @media(prefers-reduced-motion:reduce){.payment-checkin-note{animation:none}}
       #payment-estimate {
         border-left: 1px solid #bdc5b4;
         padding-left: 14px;
@@ -2084,6 +2088,7 @@
       .checkout-success-summary .checkout-total-row{margin-top:5px;padding:10px 12px;background:#e2ebcc;border:0;border-radius:7px;color:#193a2c}
       .checkout-success-summary .checkout-total-row dt,.checkout-success-summary .checkout-total-row dd{font-weight:700;color:#193a2c}
       .checkout-success-summary .checkout-zero-row{opacity:.55}
+      #test-booking-result .checkout-success-balance-note{margin:0 0 4px;padding:10px 12px;border-left:3px solid #a9bd7a;background:#edf0e3;color:#465c4d;font-size:12px;line-height:1.5}
       .checkout-success-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
       #test-booking-result .checkout-success-actions .checkout-button{width:100%;font-weight:600;padding:12px 8px;transition:background .18s ease}
       #test-booking-result .checkout-success-actions .checkout-button.primary:hover{background:#34634b}
@@ -2822,8 +2827,9 @@
               <legend>Modalidad de pago</legend>
               <div class="payment-columns">
                 <div class="payment-choices">
-                  <label class="payment-choice"><input type="radio" name="payment-percent" value="50" checked required /> Anticipo del 50 %</label>
-                  <label class="payment-choice"><input type="radio" name="payment-percent" value="100" required /> Pago completo</label>
+                  <label class="payment-choice"><input type="radio" name="payment-percent" value="100" checked required /> Pago completo</label>
+                  <label class="payment-choice"><input type="radio" name="payment-percent" value="50" required aria-describedby="payment-checkin-note" /> Anticipo del 50 %</label>
+                  <p id="payment-checkin-note" class="payment-checkin-note" role="status" aria-live="polite" hidden>El saldo restante se paga durante el check-in.</p>
                 </div>
                 <div id="payment-estimate" role="status" aria-live="polite">
                   <div class="payment-amount"><span>A pagar:</span><strong id="payment-due">—</strong></div>
@@ -2894,22 +2900,28 @@
           <details>
             <summary>¿Cómo consulto por una futura reserva?</summary>
             <p>
-              Selecciona las fechas y completa tus datos en la sección de
-              reserva. La solicitud se prepara para enviarla por WhatsApp; las
-              fechas, tarifas y condiciones se confirmarán personalmente.
+              Selecciona el alojamiento y las fechas, completa tus datos y elige la modalidad de pago. Una vez habilitados los pagos reales, recibirás la confirmación de la reserva por correo electrónico tras la aprobación del pago. Por ahora el checkout de esta versión es una simulación privada y no realiza cobros.
             </p>
           </details>
           <details>
             <summary>¿Debo pagar el total para reservar?</summary>
-            <p>Cuando se habiliten los pagos podrás abonar el 50 % y pagar el saldo al llegar, o pagar el 100 % al reservar. La confirmación dependerá de la aprobación del pago.</p>
+            <p>No. Podrás pagar el 100 % al reservar (opción seleccionada por defecto) o abonar un anticipo del 50 % y pagar el saldo restante durante el check-in. La reserva se confirmará tras la aprobación del pago. El correo de confirmación indicará el importe abonado y el saldo pendiente, si lo hay.</p>
           </details>
           <details>
             <summary>¿Puedo cancelar y recibir una devolución?</summary>
-            <p>Con al menos 24 horas de antelación a la hora de entrada, recibirás el 100 % del importe abonado. Con menos de 24 horas, se aplicará una penalidad del 50 % del valor total de la reserva, salvo los derechos legales aplicables. Consulta las <a href="#politicas">políticas completas</a>.</p>
+            <p>Si cancelas con al menos 24 horas de antelación a la hora de entrada indicada en tu confirmación (hora de Colombia), recibirás el 100 % del dinero abonado. Con menos de 24 horas, se retendrá una penalidad del 50 % del valor total de la reserva, hasta el importe abonado. Si pagaste solo el anticipo del 50 %, no habrá devolución ni cobro del saldo pendiente; si pagaste el 100 %, se devolverá el 50 %. Los derechos legales aplicables prevalecen. Consulta las <a href="#politicas">políticas completas</a>.</p>
           </details>
           <details>
-            <summary>¿Cómo recibiré mi devolución?</summary>
-            <p>La devolución se tramitará al medio de pago original. El plazo depende del proveedor de pagos y la entidad financiera. Los medios que no permitan cumplir esta condición no se habilitarán hasta contar con una solución compatible.</p>
+            <summary>¿Puedo cambiar las fechas de mi reserva?</summary>
+            <p>Sí, puedes solicitar el reagendamiento sin penalidad con al menos 24 horas de antelación a la entrada, sujeto a disponibilidad. Puedes cambiar la duración de la estancia; se mantiene la misma referencia y se recalcula el precio según las nuevas fechas. Si quedan menos de 24 horas, no es posible reagendar: se aplica la política de cancelación con penalidad del 50 % del valor total, hasta el importe abonado, y deberás contratar y pagar una nueva reserva.</p>
+          </details>
+          <details>
+            <summary>¿Qué pasa con el dinero que ya pagué si cambio las fechas?</summary>
+            <p>Conservamos tus pagos anteriores. Si el dinero abonado cubre al menos el 50 % del nuevo total, el saldo restante se paga durante el check-in. Si no alcanza el 50 %, debes completar ese anticipo o pagar el saldo completo antes de confirmar el cambio. Si el dinero abonado supera el nuevo valor total, se devolverá únicamente la diferencia. No se duplica el pago original.</p>
+          </details>
+          <details>
+            <summary>¿Cómo recibiré mi devolución y cuánto tarda?</summary>
+            <p>Las devoluciones por cancelación o reagendamiento se gestionarán manualmente mediante transferencia bancaria o Nequi, según el medio acordado, en un máximo de 10 días calendario desde la solicitud de devolución. Para solicitarla, comunícate por nuestro <a href="https://wa.me/573204988059">canal oficial de WhatsApp</a> con la referencia de tu reserva. Se respetarán los plazos legales más favorables que correspondan.</p>
           </details>
           <details>
             <summary>¿Qué opciones de alojamiento tendrá?</summary>
@@ -2931,8 +2943,7 @@
               ¿Habrá reservas con disponibilidad en tiempo real?
             </summary>
             <p>
-              Puedes seleccionar fechas y enviar una solicitud desde el
-              formulario. El calendario consulta la disponibilidad registrada en nuestra base de datos. La reserva definitiva se confirma por WhatsApp; todavía no se procesan pagos.
+              El calendario consulta la disponibilidad registrada en nuestra base de datos. Al habilitarse los pagos reales, las fechas se retendrán temporalmente durante el proceso de pago y la reserva se confirmará cuando este sea aprobado. En esta versión de prueba no se realizan cobros ni se bloquean fechas reales.
             </p>
           </details>
         </div>
@@ -2940,10 +2951,10 @@
       <section class="faq" id="politicas">
         <div><span class="eyebrow">Información importante</span><h2>Políticas de<br />reserva y devolución</h2><p>Condiciones previstas para la apertura. Los pagos en línea todavía no están habilitados.</p></div>
         <div>
-          <details open><summary>Pago y confirmación</summary><p>Podrás pagar un anticipo del 50 % del valor total, con el saldo pendiente al llegar, o pagar el 100 %. La reserva solo se confirmará tras verificar la aprobación del pago.</p></details>
+          <details open><summary>Pago y confirmación</summary><p>Podrás pagar el 100 % del valor total (opción predeterminada) o abonar un anticipo del 50 %. Si eliges el anticipo, el saldo restante se paga durante el check-in. La reserva solo se confirmará tras verificar la aprobación del pago. El correo de confirmación indicará el valor total, el importe abonado y el saldo pendiente, con el recordatorio de pago durante el check-in cuando corresponda.</p></details>
           <details><summary>Cancelación con al menos 24 horas</summary><p>Si solicitas la cancelación al menos 24 horas antes de la hora de entrada comunicada en la confirmación, en horario de Colombia, se devolverá el 100 % del dinero abonado.</p></details>
-          <details><summary>Cancelación con menos de 24 horas</summary><p>Se aplicará una penalidad del 50 % del valor total de la reserva. Si pagaste el 100 %, se devolverá el 50 % del total. Si abonaste el 50 %, no habrá devolución del anticipo ni cobro del saldo pendiente por esta cancelación.</p></details>
-          <details><summary>Cambio de fechas (reagendamiento)</summary><p>Con al menos 24 horas de antelación a la entrada (15:00, hora de Colombia, horario provisional de esta versión), puedes solicitar nuevas fechas sujetas a disponibilidad. Se conserva el pago anterior y se recalcula la tarifa. Si el anticipo es inferior al 50 % del nuevo total, debes completar el anticipo o pagar la totalidad antes de confirmar el cambio. Si lo abonado excede el nuevo total, se tramitará la devolución de la diferencia. Con menos de 24 horas no se permite reagendar: se aplica la política de cancelación y es necesario contratar una nueva reserva. Los derechos legales aplicables prevalecen.</p></details><details><summary>Solicitud y método de devolución</summary><p>Solicita la cancelación por nuestro <a href="https://wa.me/573204988059">canal de WhatsApp</a>, indicando la referencia de la reserva. La devolución se gestionará manualmente por transferencia bancaria o Nequi, según el medio acordado, dentro de 10 días calendario desde la solicitud de devolución, sin perjuicio de plazos legales más favorables.</p></details>
+          <details><summary>Cancelación con menos de 24 horas</summary><p>Se aplicará una penalidad del 50 % del valor total de la reserva, hasta el importe efectivamente abonado. Si pagaste el 100 %, se devolverá el 50 % del total. Si abonaste el 50 %, no habrá devolución del anticipo ni cobro del saldo pendiente por esta cancelación. Si abonaste un importe intermedio, se devolverá únicamente lo que exceda la penalidad.</p></details>
+          <details><summary>Cambio de fechas (reagendamiento)</summary><p>Con al menos 24 horas de antelación a la entrada (15:00, hora de Colombia, horario provisional de esta versión), puedes solicitar nuevas fechas sin penalidad, sujetas a disponibilidad, incluyendo estancias más cortas o más largas. Se conserva la referencia de la reserva y el dinero abonado, y se recalcula la tarifa. Si los pagos previos cubren al menos el 50 % del nuevo total, el saldo restante se paga durante el check-in. Si no alcanzan el 50 %, debes completar el anticipo o pagar el saldo completo antes de confirmar el cambio. Si lo abonado excede el nuevo total, se tramitará la devolución de la diferencia. Con menos de 24 horas no se permite reagendar: se aplica la penalidad de cancelación del 50 % del valor total (hasta el importe abonado) y es necesario contratar y pagar una nueva reserva. Los derechos legales aplicables prevalecen.</p></details><details><summary>Solicitud y método de devolución</summary><p>Solicita la cancelación, el cambio de fechas o la devolución por nuestro <a href="https://wa.me/573204988059">canal de WhatsApp</a>, indicando la referencia de la reserva. Toda devolución que corresponda, por cancelación o reagendamiento, se gestionará manualmente por transferencia bancaria o Nequi, según el medio acordado, dentro de un máximo de 10 días calendario desde la solicitud de devolución, sin perjuicio de plazos legales más favorables.</p></details>
           <details><summary>Derechos del consumidor</summary><p>Estas condiciones no limitan los derechos irrenunciables previstos en la legislación colombiana, incluido el retracto cuando proceda. Si Mirador Arbolino cancela la estancia sin causa atribuible al huésped, se devolverá íntegramente el dinero abonado, sin perjuicio de otros derechos aplicables.</p></details>
         </div>
       </section>
@@ -3412,6 +3423,7 @@
         const weekend = Number(option?.dataset.precio);
         const weekday = Number(option?.dataset.precioEntreSemana);
         const percent = Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value);
+        document.querySelector("#payment-checkin-note").hidden=percent!==50;
         const valid = !accommodation.disabled && hasDates && Number.isFinite(weekend) && weekend > 0 &&
           Number.isFinite(weekday) && weekday > 0 && [50,100].includes(percent);
         if (!valid) {
@@ -3525,7 +3537,9 @@
         const list=checkoutElement("dl");
         const values=[["Reserva",d.codigo||"Confirmada"],["Referencia",d.referencia,"receipt-reference"],["Alojamiento",Number(d.alojamiento)===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Valor total",bookingMoney.format(Number(d.total))],["Total pagado (simulado)",bookingMoney.format(Number(d.pagado)),"receipt-paid"],["Saldo pendiente",bookingMoney.format(Number(d.saldo))]];
         for(const [label,value,cls] of values){const row=checkoutElement("div",null,"receipt-row"+(cls?" "+cls:""));row.append(checkoutElement("dt",label),checkoutElement("dd",value));list.append(row);}
-        article.append(list,checkoutElement("p","Comprobante de prueba. No acredita un pago real ni constituye una factura. No se ha enviado un correo de confirmación.","receipt-note"));
+        article.append(list);
+        if(Number(d.saldo)>0)article.append(checkoutElement("p","El saldo restante de "+bookingMoney.format(Number(d.saldo))+" se paga durante el check-in.","receipt-status"));
+        article.append(checkoutElement("p","Comprobante de prueba. No acredita un pago real ni constituye una factura. No se ha enviado un correo de confirmación.","receipt-note"));
         const hadModal=checkoutDialog.open,scroll=checkoutDialog.scrollTop;
         receiptPrinting=true;
         document.body.append(article);
@@ -3561,7 +3575,9 @@
         const home=checkoutButton("Volver al inicio",()=>{closeCheckoutModal();window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});
         actions.append(view,home);
         const restart=checkoutButton("Iniciar otra reserva de prueba",()=>{stopCheckoutTimers();saveCheckout(null);checkoutState=null;checkoutUncertain=null;bookingRequest=null;root.hidden=true;root.replaceChildren();checkoutNotice("");cargarDisponibilidad();},"checkout-restart");
-        root.append(hero,heading,banner,message,summary,actions,details,note,restart);
+        root.append(hero,heading,banner,message,summary);
+        if(Number(d.saldo)>0)root.append(checkoutElement("p","El saldo restante de "+bookingMoney.format(Number(d.saldo))+" se paga durante el check-in.","checkout-success-balance-note"));
+        root.append(actions,details,note,restart);
       }
       function renderCheckout(){
         const root=checkoutResult();const scroll=checkoutDialog.scrollTop;const wasSuccess=checkoutDialog.classList.contains("checkout-confirmed");root.replaceChildren();root.hidden=false;
