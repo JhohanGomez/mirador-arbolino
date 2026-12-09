@@ -172,3 +172,16 @@ button.cal-day[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #34634b}
 .cal-booking-bar.accommodation-calendar-state{border-top:3px solid var(--acc-color);line-height:calc(var(--cal-height) - 4px)}
 .cal-booking-bar:hover{filter:brightness(.93)}
 @media(max-width:600px){.cal-week-row{--cal-top:24px;--cal-step:18px;--cal-height:15px}.cal-week-row .cal-day,.cal-week-row .cal-empty{min-height:max(64px,calc(var(--cal-top) + var(--cal-lanes)*var(--cal-step) + 4px))}.cal-week-row .cal-day{padding:3px}.cal-booking-bar{font-size:9px;padding:0 3px}}
+
+/* Analytics export workspace */
+.export-panel{max-width:900px;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:22px;display:grid;gap:14px}
+.export-panel h2{margin:0}.export-datasets{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.export-panel .export-check{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:13px;font-weight:500}
+.export-panel .export-check input{width:auto;margin:0;accent-color:#34634b}
+.export-panel .export-check:has(input:checked){background:#e8eddc;border-color:#a9bd7a}
+.export-actions{display:flex;gap:8px;flex-wrap:wrap}
+.export-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.export-filters label{display:grid;gap:6px;font-size:12px}.export-filters input,.export-filters select{min-width:0;width:100%}
+.export-panel .primary{justify-self:start}.export-panel p{margin:0}
+.list-create{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:600px){.export-panel{padding:14px}.export-datasets{grid-template-columns:repeat(2,minmax(0,1fr))}}

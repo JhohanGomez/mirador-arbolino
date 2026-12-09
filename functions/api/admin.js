@@ -383,6 +383,63 @@ async function checkoutPreview(request,env,body){
  if(data?.prueba!==true||data.referencia!==referencia||!["retenida","confirmada","vencida","cancelada","pendiente"].includes(data.estado)||!Number.isFinite(Number(data.total))||!Number.isFinite(Number(data.pagado))||!Number.isFinite(Number(data.saldo))||!Number.isFinite(Date.parse(data.ahora)))return reply({error:"No se pudo verificar el resultado del simulador."},502);
  return reply(data);
 }
+
+/* Read-only export, fixed allowlists, existing authenticated RLS. No service credentials. */
+const exportDefinitions={
+ alojamientos:{table:"alojamientos",common:"id,nombre,capacidad,precio_noche,precio_noche_entre_semana,color_admin",shared:true,description:"Catálogo actual compartido; sin filtro temporal."},
+ clientes:{table:"clientes",common:"id,fecha_registro",personal:"nombre,apellido,email,telefono,fecha_de_nacimiento",dimension:true,description:"Dimensión de clientes completa, sin filtro temporal, para conservar las relaciones."},
+ reservas:{table:"reservas",common:"id,cliente_id,alojamiento_id,fecha_entrada,fecha_salida,huespedes,precio_total,estado,fecha_reserva,retencion_hasta,cancelada_en,categoria_cancelacion,version_politicas",test:"porcentaje_pago,importe_anticipo,tarifa_entre_semana,tarifa_fin_semana",personal:"referencia,motivo_cancelacion",overlap:["fecha_entrada","fecha_salida",false],description:"Estancias que cruzan el rango, salida excluida. Estado efectivo de retención al exportar."},
+ cancelaciones:{table:"reservas",common:"id,cliente_id,alojamiento_id,fecha_entrada,fecha_salida,precio_total,cancelada_en,categoria_cancelacion",personal:"motivo_cancelacion",filter:{estado:"eq.cancelada"},date:"cancelada_en",timestamp:true,description:"Cancelaciones comerciales por fecha de cancelación; sin fecha solo aparecen sin filtro temporal."},
+ pagos:{table:"pagos",common:"id,reserva_id,reserva_prueba_id,importe,moneda,metodo,proveedor,estado,simulado,creado_en,pagado_en,actualizado_en",personal:"referencia",date:"creado_en",timestamp:true,financial:true,description:"Movimientos por fecha de registro (Colombia), incluidos intentos no aprobados."},
+ reembolsos:{table:"reembolsos",common:"id,pago_id,importe,moneda,metodo,estado,simulado,creado_en,devuelto_en,vence_el,actualizado_en",personal:"motivo,referencia",date:"creado_en",timestamp:true,financial:true,description:"Devoluciones por fecha de registro (Colombia); solo completadas son salidas de efectivo."},
+ reagendamientos:{table:"reagendamientos",common:"id,reserva_prueba_id,entrada_anterior,salida_anterior,entrada_nueva,salida_nueva,precio_anterior,precio_nuevo,pagado_previo,pago_adicional,reembolso_pendiente,creado_en",personal:"motivo",date:"creado_en",timestamp:true,testOnly:true,description:"Historial de cambios por fecha de modificación (Colombia); disponible solo para pruebas."},
+ bloqueos:{table:"bloqueos",common:"id,alojamiento_id,fecha_inicio,fecha_fin,motivo,activo,creado_en,desactivado_en",personal:"observaciones",overlap:["fecha_inicio","fecha_fin",false],shared:true,description:"Bloqueos compartidos que cruzan el período; fin excluido. Incluye historial inactivo."},
+ tarifas_especiales:{table:"tarifas_especiales",common:"id,alojamiento_id,nombre,fecha_inicio,fecha_fin,precio_noche,activo,version,creado_en,actualizado_en",overlap:["fecha_inicio","fecha_fin",true],shared:true,description:"Tarifas especiales compartidas que cruzan el período; ambos extremos incluidos."}
+};
+function exportSafeId(origin,id){return id==null?null:(origin==="real"?"A-":"B-")+id;}
+function exportNumeric(column,value){return value==null?null:/^(id|cliente_id|alojamiento_id|capacidad|huespedes|version|porcentaje_pago|precio_noche.*|precio_total|importe.*|tarifa_.*|precio_anterior|precio_nuevo|pagado_previo|pago_adicional|reembolso_pendiente)$/.test(column)&&typeof value!=="boolean"&&Number.isFinite(Number(value))?Number(value):value;}
+async function exportData(request,env,body){
+ if(!previewAllowed(request))return reply({error:"Exportación disponible solo en Preview."},403);
+ const token=tokenFrom(request);if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+ const {tabla,origen,desde,hasta,privado}=body,def=Object.hasOwn(exportDefinitions,tabla)?exportDefinitions[tabla]:null;
+ if(!def||!["real","prueba"].includes(origen)||typeof privado!=="boolean"||!(desde===null||validDate(desde))||!(hasta===null||validDate(hasta))||(desde&&hasta&&desde>hasta)||[desde,hasta].some(x=>x&&(x<"1900-01-01"||x>"2099-12-31")))return reply({error:"Revisa los filtros de exportación."},400);
+ const table=(["clientes","reservas"].includes(def.table)&&origen==="prueba")?def.table+"_prueba":def.table;
+ const fields=[...def.common.split(","),...(def.test&&origen==="prueba"?def.test.split(","):[]),...(privado&&def.personal?def.personal.split(","):[])];
+ const columns=[...(def.shared?["origen"]:["origen"]),...fields];
+ if(["reservas","cancelaciones","clientes"].includes(tabla))columns.push("codigo");
+ if(["reservas","cancelaciones"].includes(tabla))columns.push("cliente_codigo");
+ if(["pagos","reagendamientos"].includes(tabla))columns.push("reserva_codigo");
+ const result=[];const now=Date.now();
+ if(def.testOnly&&origen==="real")return reply({tabla,columns,rows:[],description:def.description,origen});
+ let expected=null;const seen=new Set();
+ const nextDay=value=>new Date(Date.parse(value+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+ for(let offset=0;;){
+   const url=new URL("/rest/v1/"+table,env.SUPABASE_URL);url.searchParams.set("select",fields.join(","));url.searchParams.set("order","id.asc");url.searchParams.set("limit","500");url.searchParams.set("offset",String(offset));
+   for(const [key,value] of Object.entries(def.filter||{}))url.searchParams.append(key,value);
+   if(def.financial)url.searchParams.set("simulado","eq."+(origen==="prueba"));
+   if(def.overlap){const [start,end,inclusive]=def.overlap;if(desde)url.searchParams.append(end,(inclusive?"gte.":"gt.")+desde);if(hasta)url.searchParams.append(start,"lte."+hasta);}
+   if(def.date){if(desde)url.searchParams.append(def.date,"gte."+desde+(def.timestamp?"T00:00:00-05:00":""));if(hasta)url.searchParams.append(def.date,"lt."+nextDay(hasta)+(def.timestamp?"T00:00:00-05:00":""));}
+   const response=await fetch(url,{headers:{...authHeaders(env,token),Accept:"application/json",Prefer:"count=exact"}});
+   if(!response.ok)return reply({error:"No se pudo consultar "+tabla+". No se generó un archivo parcial."},502);
+   const countHeader=response.headers.get("content-range"),count=countHeader&&/\/(\d+)$/.exec(countHeader);
+   if(!count)return reply({error:"No se pudo verificar el total de registros."},502);
+   const n=Number(count[1]);if(n>5000)return reply({error:"La tabla "+tabla+" supera 5.000 registros. Reduce el rango o exporta por períodos."},413);
+   if(expected===null)expected=n;else if(expected!==n)return reply({error:"Los datos cambiaron durante la exportación. Vuelve a intentarlo."},409);
+   const batch=await response.json();if(!Array.isArray(batch)||offset+batch.length>expected||(!batch.length&&offset<expected))return reply({error:"La exportación está incompleta. Vuelve a intentarlo."},502);
+   for(const raw of batch){
+     if(raw.id==null||seen.has(String(raw.id)))return reply({error:"Los registros cambiaron durante la lectura. Vuelve a intentarlo."},409);seen.add(String(raw.id));
+     const row={origen:def.shared?"compartido":origen};for(const col of fields)row[col]=exportNumeric(col,raw[col]);
+     if(tabla==="reservas"&&row.estado==="retenida"&&Date.parse(row.retencion_hasta)<=now)row.estado="vencida";
+     if(columns.includes("codigo"))row.codigo=exportSafeId(origen,raw.id);
+     if(columns.includes("cliente_codigo"))row.cliente_codigo=exportSafeId(origen,raw.cliente_id);
+     if(columns.includes("reserva_codigo"))row.reserva_codigo=exportSafeId(origen,origen==="prueba"?raw.reserva_prueba_id:raw.reserva_id);
+     result.push(columns.map(k=>row[k]??null));
+   }
+   offset+=batch.length;if(offset===expected)break;
+ }
+ return reply({tabla,columns,rows:result,description:def.description,origen:def.shared?"compartido":origen});
+}
+
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -392,6 +449,7 @@ export async function onRequest({request,env}) {
       const raw=await request.text();
       if(raw.length>4096) return reply({error:"Solicitud inválida."},400);
       let body;try {body=JSON.parse(raw);} catch {return reply({error:"Solicitud inválida."},400);}
+      if(body?.action==="export_data") return await exportData(request,env,body);
       if(body?.action==="admin_reschedule") return await rescheduleAction(request,env,body);
       if(body?.action==="admin_finance") return await financeAction(request,env,body);
       if(body?.action==="admin_block") return await adminBlockAction(request,env,body);
