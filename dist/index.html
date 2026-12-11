@@ -771,6 +771,195 @@
       .field textarea {
         resize: vertical;
       }
+      .phone-fields {
+        display: grid;
+        grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+        gap: 8px;
+        min-width: 0;
+      }
+      .phone-country {
+        position: relative;
+        display: grid;
+        min-width: 0;
+      }
+      .phone-code-display {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 0;
+        padding: 10px 6px;
+        border: 1px solid #bdc5b4;
+        font-size: 13px;
+        color: var(--green);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .phone-country-flag {
+        font-size: 16px;
+        line-height: 1;
+        font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      }
+      .phone-country-arrow {
+        width: 6px;
+        height: 6px;
+        border-right: 1px solid currentColor;
+        border-bottom: 1px solid currentColor;
+        transform: rotate(45deg);
+        margin: -3px 1px 0 2px;
+        flex-shrink: 0;
+      }
+      .phone-fields .phone-country select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .phone-country:focus-within .phone-code-display {
+        outline: 2px solid #a6ba78;
+        outline-offset: 2px;
+      }
+      .phone-fields input {
+        min-width: 0;
+      }
+      .field-error {
+        font-size: 11px;
+        line-height: 1.5;
+        margin: 0;
+      }
+      .booking .field-error {
+        color: #963f36;
+      }
+      #retry-accommodations[hidden] { display: none; }
+      #retry-accommodations { align-self: flex-start; }
+      .payment-options {
+        border: 1px solid #bdc5b4;
+        padding: 16px;
+        margin: 22px 0 0;
+        min-width: 0;
+        font-size: 14px;
+      }
+      .payment-options legend {
+        padding: 0 6px;
+        font-size: 12px;
+        color: var(--green);
+      }
+      .payment-choice {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 9px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .payment-choice input, .consent input {
+        accent-color: var(--green);
+        flex-shrink: 0;
+      }
+      .payment-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: stretch;
+      }
+      .payment-choices {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 4px 14px 4px 0;
+      }
+      .payment-choices .payment-choice:last-of-type { margin-bottom: 0; }
+      .payment-checkin-note{font-size:11px;line-height:1.5;color:#526356;margin:8px 0 0;padding-left:22px;max-width:230px;animation:payment-note-in .2s ease-out}
+      .payment-checkin-note[hidden]{display:none!important}
+      @keyframes payment-note-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+      @media(prefers-reduced-motion:reduce){.payment-checkin-note{animation:none}}
+      #payment-estimate {
+        border-left: 1px solid #bdc5b4;
+        padding-left: 14px;
+        font-size: 13px;
+        line-height: 1.6;
+        font-variant-numeric: tabular-nums;
+        min-width: 0;
+      }
+      .payment-amount {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 2px 8px;
+        margin: 3px 0;
+      }
+      .payment-amount strong { font-weight: 500; white-space: nowrap; }
+      .payment-total {
+        border-top: 1px solid #bdc5b4;
+        margin-top: 9px;
+        padding: 9px 8px 7px;
+        background: #d7e4b4;
+        color: var(--green);
+      }
+      .payment-total strong { font-weight: 700; }
+      .booking-price {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin-top: 10px;
+        color: var(--green);
+        font-variant-numeric: tabular-nums;
+      }
+      .booking-price[hidden], .booking-price [hidden] { display: none; }
+      .booking-price-current { font-size: clamp(26px, 3vw, 42px); font-weight: 600; letter-spacing: -0.035em; }
+      .booking-price-original {
+        position: relative;
+        display: inline-block;
+        font-size: clamp(18px, 2vw, 26px);
+        font-weight: 500;
+        opacity: .46;
+        white-space: nowrap;
+      }
+      .booking-price-original::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 52%;
+        height: 1px;
+        background: currentColor;
+        transform-origin: left center;
+      }
+      .booking-price-original.draw-strike::after { animation: booking-strike .42s ease-out both; }
+      @keyframes booking-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @media (max-width: 460px) {
+        .payment-options { padding: 12px 10px; }
+        .payment-choices { padding-right: 9px; }
+        .payment-choice { font-size: 12px; gap: 6px; }
+        #payment-estimate { padding-left: 9px; font-size: 12px; }
+        .payment-total { padding: 8px 5px 6px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .booking-price-original.draw-strike::after { animation: none; }
+      }
+      .consent a {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      @media (max-width: 420px) {
+        .phone-fields { grid-template-columns: minmax(0, 90px) minmax(0, 1fr); }
+      }
+      #test-booking-result {
+        margin-top: 20px;
+        border: 1px solid #bdc5b4;
+        background: #e6edda;
+        padding: 18px;
+        color: var(--green);
+        font-size: 13px;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+      }
+      #test-booking-result h3 { font-family: "DM Sans", sans-serif; font-size: 19px; margin: 0 0 10px; }
+      #test-booking-result p { margin: 5px 0; }
+      #test-booking-result[hidden] { display: none; }
       .booking-form .button {
         width: 100%;
         margin-top: 22px;
@@ -1445,6 +1634,16 @@
       }
       .tour-open {
         bottom: 70px;
+        background: rgba(15, 30, 23, .22);
+        backdrop-filter: blur(12px) brightness(.9);
+        -webkit-backdrop-filter: blur(12px) brightness(.9);
+        border-color: rgba(255,255,255,.55);
+        box-shadow: 0 3px 14px #0002;
+        transition: background-color .22s ease, border-color .22s ease;
+      }
+      .tour-open:hover, .tour-open:focus-visible {
+        background: rgba(15,30,23,.4);
+        border-color: rgba(255,255,255,.85);
       }
       .tour-dialog {
         border: 1px solid #ffffff40;
@@ -1724,6 +1923,19 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .22s ease;
+      }
+      .calendar-head button:not(:disabled):hover {
+        background: #d7e4b4;
+        border-color: #a6ba78;
+        transform: translateY(-1px);
+        cursor: pointer;
+      }
+      .calendar-head button:not(:disabled):active { transform: translateY(0); }
+      .calendar-head button:focus-visible { outline: 2px solid #a6ba78; outline-offset: 3px; }
+      @media (prefers-reduced-motion: reduce) {
+        .calendar-head button { transition: none; }
+        .calendar-head button:not(:disabled):hover { transform: none; }
       }
       .date-fields {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1828,6 +2040,88 @@
       }
       .relief-map .button {
         margin-top: 10px;
+      }
+
+      /* Private preview payment experience; no payment credentials collected. */
+      #test-booking-result{padding:24px;border:1px solid #c5cabb;border-radius:12px;background:#faf9f4;color:#193a2c;display:grid;gap:14px}
+      #test-booking-result[hidden]{display:none}
+      .checkout-heading{display:grid;gap:4px}.checkout-kicker{font-size:10px;font-weight:650;letter-spacing:1.4px;color:#68736e}
+      #test-booking-result .checkout-heading h3{margin:0;font-size:23px}
+      #test-booking-result .checkout-state{border-left:3px solid #a9bd7a;background:#e8eddc;padding:12px;margin:0;font-size:14px}
+      #test-booking-result .checkout-state.warning{border-color:#b69a62;background:#f4ead5}
+      .checkout-summary{margin:0;display:grid;gap:0}.checkout-summary div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;border-bottom:1px solid #d5dccb;padding:7px 0;font-size:13px}.checkout-summary dt{color:#647060}.checkout-summary dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
+      .checkout-timer{display:flex;align-items:center;justify-content:space-between;padding:12px;background:#e8eddc;border-radius:6px;gap:10px;font-size:13px}.checkout-timer strong{font-variant-numeric:tabular-nums;font-size:22px}
+      .checkout-method{display:grid;gap:5px;font-size:13px}.checkout-method select{width:100%;padding:10px;border:1px solid #c5cabb;background:#fffdf7;color:#193a2c;font:inherit}
+      .checkout-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.checkout-controls p{grid-column:1/-1}
+      #test-booking-result .checkout-button{border:1px solid #9aab94;background:#fffdf7;color:#193a2c;padding:11px 12px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer;width:auto;min-width:0;white-space:normal}
+      #test-booking-result .checkout-button.primary{background:#193a2c;color:#fff;border-color:#193a2c}
+      #test-booking-result .checkout-button:disabled{opacity:.5;cursor:not-allowed}
+      #test-booking-result .checkout-disclaimer{font-size:12px;color:#647060;line-height:1.5}
+      @media(max-width:480px){#test-booking-result{padding:15px}.checkout-controls{grid-template-columns:1fr}}
+      /* Native modal, isolated from the booking form and its validation. */
+      html.checkout-modal-open{overflow:hidden}
+      #checkout-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);padding:0;border:1px solid #c5cabb;border-radius:14px;background:#faf9f4;color:#193a2c;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 90px rgba(13,36,26,.28)}
+      #checkout-dialog:not([open]){display:none}
+      #checkout-dialog::backdrop{background:rgba(16,35,28,.58);backdrop-filter:blur(5px)}
+      .checkout-modal-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:#e8eddc;border-bottom:1px solid #c5cabb;font-size:12px;font-weight:600;letter-spacing:.03em}
+      #checkout-close{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid #b6c3ad;border-radius:50%;background:#faf9f4;color:#193a2c;font:inherit;font-size:24px;line-height:1;cursor:pointer;transition:background .18s ease}
+      #checkout-close:hover{background:#d6e0c3}
+      .checkout-close-note{margin:12px 24px 0;font-size:11px;color:#647060;line-height:1.5}
+      #checkout-feedback:not(:empty){margin:12px 24px 0;padding:9px 12px;border-left:3px solid #b69a62;background:#f4ead5;font-size:12px;line-height:1.5}
+      #checkout-dialog #test-booking-result{margin:0;border:0;border-radius:0;padding:18px 24px 24px}
+      #checkout-reopen[hidden]{display:none!important}
+      @media(max-width:480px){#checkout-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 18px);border-radius:10px}.checkout-modal-toolbar{padding:10px 14px}.checkout-close-note{margin:10px 15px 0}#checkout-feedback:not(:empty){margin:10px 15px 0}#checkout-dialog #test-booking-result{padding:15px}}
+
+
+      /* Approved payment: botanical confirmation, keeping all amounts server-derived. */
+      #checkout-dialog.checkout-confirmed .checkout-modal-toolbar{background:#faf9f4;border-bottom:0}
+      #checkout-dialog.checkout-confirmed .checkout-close-note{display:none}
+      #checkout-dialog.checkout-confirmed #test-booking-result{padding:0 24px 24px;gap:12px}
+      .checkout-success-hero{position:relative;display:grid;place-items:center;min-height:122px;margin:0 -24px;overflow:hidden}
+      .checkout-success-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+      .checkout-success-check{position:relative;width:96px;height:96px;animation:checkout-success-in .35s ease-out both}
+      #test-booking-result h3.checkout-success-title{font-family:"DM Sans",sans-serif;font-size:clamp(23px,3.8vw,33px);font-weight:650;line-height:1.15;letter-spacing:-.03em;text-align:center;margin:0;color:#193a2c}
+      #test-booking-result .checkout-success-banner{margin:0;padding:11px 14px;border-left:3px solid #a9bd7a;border-radius:4px;background:#e6ecd9;color:#344a3b;text-align:center;font-size:15px;font-weight:600;line-height:1.4}
+      #test-booking-result .checkout-success-message{margin:0 auto 5px;text-align:center;max-width:460px;color:#5d6a5e;font-size:13px;line-height:1.6}
+      .checkout-success-summary{margin:4px 0}
+      .checkout-success-summary div{padding:7px 0}
+      .checkout-success-summary .checkout-total-row{margin-top:5px;padding:10px 12px;background:#e2ebcc;border:0;border-radius:7px;color:#193a2c}
+      .checkout-success-summary .checkout-total-row dt,.checkout-success-summary .checkout-total-row dd{font-weight:700;color:#193a2c}
+      .checkout-success-summary .checkout-zero-row{opacity:.55}
+      #test-booking-result .checkout-success-balance-note{margin:0 0 4px;padding:10px 12px;border-left:3px solid #a9bd7a;background:#edf0e3;color:#465c4d;font-size:12px;line-height:1.5}
+      .checkout-success-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      #test-booking-result .checkout-success-actions .checkout-button{width:100%;font-weight:600;padding:12px 8px;transition:background .18s ease}
+      #test-booking-result .checkout-success-actions .checkout-button.primary:hover{background:#34634b}
+      #test-booking-result .checkout-success-actions .checkout-button:not(.primary):hover{background:#e8eddc}
+      .checkout-receipt-details{border:1px solid #d5dccb;border-radius:6px;padding:8px 12px;font-size:12px;color:#465c4d}
+      .checkout-receipt-details summary{cursor:pointer;font-weight:600}
+      .checkout-receipt-reference{overflow-wrap:anywhere}
+      #test-booking-result .checkout-success-note{font-size:11px;line-height:1.5;color:#68736e;text-align:center;margin:0}
+      #test-booking-result .checkout-restart{border:0;background:transparent;padding:4px;text-decoration:underline;font-size:12px;color:#5c6e5f}
+      @keyframes checkout-success-in{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+      @media(prefers-reduced-motion:reduce){.checkout-success-check{animation:none}}
+      @media(max-width:480px){#checkout-dialog.checkout-confirmed #test-booking-result{padding:0 15px 15px}.checkout-success-hero{margin:0 -15px;min-height:100px}.checkout-success-check{width:82px;height:82px}.checkout-success-summary div{font-size:12px}.checkout-success-actions{gap:7px}}
+
+      /* A dedicated document, not a hidden copy of the website or its modal. */
+      #receipt-print-sheet{display:none}
+      @page{size:A4 portrait;margin:14mm}
+      @media print{
+        html.receipt-printing,html.receipt-printing body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;scroll-behavior:auto!important}
+        html.receipt-printing body>*:not(#receipt-print-sheet){display:none!important}
+        html.receipt-printing #receipt-print-sheet{display:block!important;position:static!important;box-sizing:border-box;width:100%;margin:0;padding:0;color:#193a2c;background:#fff;font:11pt/1.45 Arial,sans-serif;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        #receipt-print-sheet *{box-sizing:border-box;visibility:visible}
+        #receipt-print-sheet .receipt-brand{font-family:Georgia,serif;font-size:23pt;margin:0;color:#193a2c}
+        #receipt-print-sheet .receipt-tagline{font-size:9pt;letter-spacing:1px;color:#647060;margin:2mm 0 7mm}
+        #receipt-print-sheet .receipt-kicker{font-size:9pt;text-transform:uppercase;letter-spacing:1px;color:#647060;margin:0 0 2mm}
+        #receipt-print-sheet h1{font:600 19pt/1.2 Arial,sans-serif;margin:0 0 4mm;color:#193a2c}
+        #receipt-print-sheet .receipt-status{border:1px solid #b5c5a5;background:#e6ecd9;padding:3mm 4mm;margin:0 0 6mm;border-radius:2mm;font-weight:600}
+        #receipt-print-sheet dl{margin:0}
+        #receipt-print-sheet .receipt-row{display:flex;align-items:baseline;justify-content:space-between;gap:6mm;border-bottom:1px solid #d5dccb;padding:3mm 0;break-inside:avoid}
+        #receipt-print-sheet dt{color:#526356;flex-shrink:0}
+        #receipt-print-sheet dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere;min-width:0}
+        #receipt-print-sheet .receipt-reference dd{font-size:9pt;font-weight:400}
+        #receipt-print-sheet .receipt-paid{background:#e2ebcc;padding:3mm 4mm;border:0;border-radius:2mm;margin-top:3mm;font-weight:700}
+        #receipt-print-sheet .receipt-note{font-size:9pt;color:#526356;border-top:1px solid #c5cabb;padding-top:4mm;margin:7mm 0 0}
       }
     </style>
   </head>
@@ -1988,6 +2282,7 @@
               <span>Baño</span>
               <span>Terraza romántica</span>
               <span>Mirador hacia Neiva</span>
+              <span>Desayuno incluido</span>
               <span>2 huéspedes</span>
             </div>
             <a class="button" href="#reservar">
@@ -2172,8 +2467,7 @@
             <h3>Desayuno a la cama</h3>
             <p>
               Huevos, aguacate, café, pan y arepas para empezar el día sin salir
-              de la cama. Consulta las opciones y condiciones del servicio al
-              planear tu estancia.
+              de la cama. El desayuno está incluido en el paquete de la Casa del Árbol.
             </p>
           </article>
           <article class="experience reveal">
@@ -2296,6 +2590,10 @@
             <div class="booking-summary" id="stay-summary" aria-live="polite">
               Casa del Árbol
             </div>
+            <div class="booking-price" id="booking-price" aria-label="Precio total de la estancia" aria-live="polite" hidden>
+              <span class="booking-price-original" id="booking-price-original" aria-label="Precio de referencia a tarifa de fin de semana" hidden></span>
+              <strong class="booking-price-current" id="booking-price-current"></strong>
+            </div>
 
             <div
               class="features booking-features"
@@ -2306,6 +2604,7 @@
               <span>Baño</span>
               <span>Terraza romántica</span>
               <span>Mirador hacia Neiva</span>
+              <span>Desayuno incluido</span>
             </div>
           </div>
           <form class="booking-form" id="booking-form">
@@ -2320,6 +2619,8 @@
                 >
                   <option value="">Cargando alojamientos...</option>
                 </select>
+                <p id="accommodation-error" class="field-error" hidden role="status"></p>
+                <button type="button" class="calendar-reset" id="retry-accommodations" hidden>Volver a intentar</button>
               </div>
               <div class="date-picker">
                 <p class="date-step" id="date-step" aria-live="polite">
@@ -2392,14 +2693,16 @@
                 </p>
               </div>
               <div class="field">
-                <label for="guest-name">Nombre completo</label
-                ><input
-                  id="guest-name"
-                  name="guestName"
-                  autocomplete="name"
-                  maxlength="100"
-                  required
-                />
+                <label for="guest-name">Nombre completo *</label>
+                <input id="guest-name" name="guestName" autocomplete="name"
+                  maxlength="100" placeholder="Nombre y apellido" required
+                  aria-describedby="name-error" />
+                <p id="name-error" class="field-error" hidden aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="guest-dob">Fecha de nacimiento *</label>
+                <input type="date" id="guest-dob" name="fechaNacimiento" autocomplete="bday" required aria-describedby="dob-error" />
+                <p id="dob-error" class="field-error" hidden aria-live="polite"></p>
               </div>
               <div class="field">
                 <label for="guest-count">Número de huéspedes</label
@@ -2409,47 +2712,137 @@
                 </select>
               </div>
               <div class="field">
-                <label for="guest-email">Correo electrónico</label
-                ><input
-                  type="email"
-                  id="guest-email"
-                  name="email"
-                  autocomplete="email"
-                  maxlength="150"
-                  required
-                />
+                <label for="guest-email">Correo electrónico *</label>
+                <input type="email" id="guest-email" name="email"
+                  autocomplete="email" maxlength="150" required
+                  placeholder="correo@ejemplo.com"
+                  pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
+                  aria-describedby="email-error" />
+                <p id="email-error" class="field-error" hidden aria-live="polite"></p>
               </div>
               <div class="field">
-                <label for="guest-phone">Teléfono / WhatsApp</label
-                ><input
-                  type="tel"
-                  id="guest-phone"
-                  name="phone"
-                  autocomplete="tel"
-                  placeholder="Incluye el código de país"
-                  maxlength="35"
-                  required
-                />
+                <label for="guest-phone">Teléfono / WhatsApp *</label>
+                <div class="phone-fields">
+                  <div class="phone-country">
+                    <span class="phone-code-display" aria-hidden="true">
+                      <span id="phone-country-flag" class="phone-country-flag">🇨🇴</span>
+                      <span id="phone-country-prefix">+57</span>
+                      <span class="phone-country-arrow"></span>
+                    </span>
+                    <select id="guest-phone-code" name="phoneCode" autocomplete="tel-country-code" aria-label="Código de país" required>
+                      <option value="+57" data-flag="🇨🇴" selected>🇨🇴 +57 · Colombia</option>
+                      <option value="+49" data-flag="🇩🇪">🇩🇪 +49 · Alemania</option>
+                      <option value="+966" data-flag="🇸🇦">🇸🇦 +966 · Arabia Saudita</option>
+                      <option value="+54" data-flag="🇦🇷">🇦🇷 +54 · Argentina</option>
+                      <option value="+61" data-flag="🇦🇺">🇦🇺 +61 · Australia</option>
+                      <option value="+43" data-flag="🇦🇹">🇦🇹 +43 · Austria</option>
+                      <option value="+880" data-flag="🇧🇩">🇧🇩 +880 · Bangladés</option>
+                      <option value="+32" data-flag="🇧🇪">🇧🇪 +32 · Bélgica</option>
+                      <option value="+591" data-flag="🇧🇴">🇧🇴 +591 · Bolivia</option>
+                      <option value="+55" data-flag="🇧🇷">🇧🇷 +55 · Brasil</option>
+                      <option value="+359" data-flag="🇧🇬">🇧🇬 +359 · Bulgaria</option>
+                      <option value="+1" data-flag="🇨🇦">🇨🇦 +1 · Canadá</option>
+                      <option value="+1" data-flag="🇺🇸">🇺🇸 +1 · Estados Unidos</option>
+                      <option value="+56" data-flag="🇨🇱">🇨🇱 +56 · Chile</option>
+                      <option value="+86" data-flag="🇨🇳">🇨🇳 +86 · China</option>
+                      <option value="+82" data-flag="🇰🇷">🇰🇷 +82 · Corea del Sur</option>
+                      <option value="+506" data-flag="🇨🇷">🇨🇷 +506 · Costa Rica</option>
+                      <option value="+385" data-flag="🇭🇷">🇭🇷 +385 · Croacia</option>
+                      <option value="+53" data-flag="🇨🇺">🇨🇺 +53 · Cuba</option>
+                      <option value="+45" data-flag="🇩🇰">🇩🇰 +45 · Dinamarca</option>
+                      <option value="+593" data-flag="🇪🇨">🇪🇨 +593 · Ecuador</option>
+                      <option value="+20" data-flag="🇪🇬">🇪🇬 +20 · Egipto</option>
+                      <option value="+503" data-flag="🇸🇻">🇸🇻 +503 · El Salvador</option>
+                      <option value="+971" data-flag="🇦🇪">🇦🇪 +971 · Emiratos Árabes Unidos</option>
+                      <option value="+421" data-flag="🇸🇰">🇸🇰 +421 · Eslovaquia</option>
+                      <option value="+386" data-flag="🇸🇮">🇸🇮 +386 · Eslovenia</option>
+                      <option value="+34" data-flag="🇪🇸">🇪🇸 +34 · España</option>
+                      <option value="+372" data-flag="🇪🇪">🇪🇪 +372 · Estonia</option>
+                      <option value="+63" data-flag="🇵🇭">🇵🇭 +63 · Filipinas</option>
+                      <option value="+358" data-flag="🇫🇮">🇫🇮 +358 · Finlandia</option>
+                      <option value="+33" data-flag="🇫🇷">🇫🇷 +33 · Francia</option>
+                      <option value="+30" data-flag="🇬🇷">🇬🇷 +30 · Grecia</option>
+                      <option value="+502" data-flag="🇬🇹">🇬🇹 +502 · Guatemala</option>
+                      <option value="+504" data-flag="🇭🇳">🇭🇳 +504 · Honduras</option>
+                      <option value="+36" data-flag="🇭🇺">🇭🇺 +36 · Hungría</option>
+                      <option value="+91" data-flag="🇮🇳">🇮🇳 +91 · India</option>
+                      <option value="+62" data-flag="🇮🇩">🇮🇩 +62 · Indonesia</option>
+                      <option value="+353" data-flag="🇮🇪">🇮🇪 +353 · Irlanda</option>
+                      <option value="+354" data-flag="🇮🇸">🇮🇸 +354 · Islandia</option>
+                      <option value="+972" data-flag="🇮🇱">🇮🇱 +972 · Israel</option>
+                      <option value="+39" data-flag="🇮🇹">🇮🇹 +39 · Italia</option>
+                      <option value="+81" data-flag="🇯🇵">🇯🇵 +81 · Japón</option>
+                      <option value="+371" data-flag="🇱🇻">🇱🇻 +371 · Letonia</option>
+                      <option value="+370" data-flag="🇱🇹">🇱🇹 +370 · Lituania</option>
+                      <option value="+352" data-flag="🇱🇺">🇱🇺 +352 · Luxemburgo</option>
+                      <option value="+60" data-flag="🇲🇾">🇲🇾 +60 · Malasia</option>
+                      <option value="+212" data-flag="🇲🇦">🇲🇦 +212 · Marruecos</option>
+                      <option value="+52" data-flag="🇲🇽">🇲🇽 +52 · México</option>
+                      <option value="+505" data-flag="🇳🇮">🇳🇮 +505 · Nicaragua</option>
+                      <option value="+234" data-flag="🇳🇬">🇳🇬 +234 · Nigeria</option>
+                      <option value="+47" data-flag="🇳🇴">🇳🇴 +47 · Noruega</option>
+                      <option value="+64" data-flag="🇳🇿">🇳🇿 +64 · Nueva Zelanda</option>
+                      <option value="+31" data-flag="🇳🇱">🇳🇱 +31 · Países Bajos</option>
+                      <option value="+92" data-flag="🇵🇰">🇵🇰 +92 · Pakistán</option>
+                      <option value="+507" data-flag="🇵🇦">🇵🇦 +507 · Panamá</option>
+                      <option value="+595" data-flag="🇵🇾">🇵🇾 +595 · Paraguay</option>
+                      <option value="+51" data-flag="🇵🇪">🇵🇪 +51 · Perú</option>
+                      <option value="+48" data-flag="🇵🇱">🇵🇱 +48 · Polonia</option>
+                      <option value="+351" data-flag="🇵🇹">🇵🇹 +351 · Portugal</option>
+                      <option value="+1" data-flag="🇵🇷">🇵🇷 +1 · Puerto Rico</option>
+                      <option value="+1" data-flag="🇩🇴">🇩🇴 +1 · República Dominicana</option>
+                      <option value="+1" data-flag="🌐">🌐 +1 · Otros países (+1)</option>
+                      <option value="+44" data-flag="🇬🇧">🇬🇧 +44 · Reino Unido</option>
+                      <option value="+420" data-flag="🇨🇿">🇨🇿 +420 · República Checa</option>
+                      <option value="+40" data-flag="🇷🇴">🇷🇴 +40 · Rumanía</option>
+                      <option value="+7" data-flag="🇷🇺">🇷🇺 +7 · Rusia</option>
+                      <option value="+7" data-flag="🇰🇿">🇰🇿 +7 · Kazajistán</option>
+                      <option value="+381" data-flag="🇷🇸">🇷🇸 +381 · Serbia</option>
+                      <option value="+65" data-flag="🇸🇬">🇸🇬 +65 · Singapur</option>
+                      <option value="+27" data-flag="🇿🇦">🇿🇦 +27 · Sudáfrica</option>
+                      <option value="+46" data-flag="🇸🇪">🇸🇪 +46 · Suecia</option>
+                      <option value="+41" data-flag="🇨🇭">🇨🇭 +41 · Suiza</option>
+                      <option value="+66" data-flag="🇹🇭">🇹🇭 +66 · Tailandia</option>
+                      <option value="+90" data-flag="🇹🇷">🇹🇷 +90 · Turquía</option>
+                      <option value="+380" data-flag="🇺🇦">🇺🇦 +380 · Ucrania</option>
+                      <option value="+598" data-flag="🇺🇾">🇺🇾 +598 · Uruguay</option>
+                      <option value="+58" data-flag="🇻🇪">🇻🇪 +58 · Venezuela</option>
+                      <option value="+84" data-flag="🇻🇳">🇻🇳 +84 · Vietnam</option>
+                    </select>
+                  </div>
+                  <input type="tel" id="guest-phone" name="phone" autocomplete="tel-national"
+                    inputmode="tel" placeholder="300 123 4567" maxlength="24" required
+                    aria-describedby="phone-error" />
+                </div>
+                <p id="phone-error" class="field-error" hidden aria-live="polite"></p>
               </div>
-              <div class="field full">
-                <label for="guest-notes"
-                  >¿Algo que quieras contarnos? (opcional)</label
-                ><textarea
-                  id="guest-notes"
-                  name="notes"
-                  rows="3"
-                  maxlength="1000"
-                  placeholder="Una ocasión especial, preguntas o preferencias…"
-                ></textarea>
+              <div class="field">
+                <label for="invitation-code">Código de invitación</label>
+                <input type="text" id="invitation-code" name="invitationCode"
+                  placeholder="Opcional · Próximamente" maxlength="64" autocomplete="off"
+                  title="Los códigos de invitación aún no aplican descuentos." />
               </div>
             </div>
-            <label class="consent"
-              ><input type="checkbox" required /><span
-                >Acepto compartir estos datos por WhatsApp para que Mirador
-                Arbolino atienda mi solicitud.</span
-              ></label
-            ><button class="button" type="submit">
-              Enviar solicitud por WhatsApp
+            <fieldset class="payment-options">
+              <legend>Modalidad de pago</legend>
+              <div class="payment-columns">
+                <div class="payment-choices">
+                  <label class="payment-choice"><input type="radio" name="payment-percent" value="100" checked required /> Pago completo</label>
+                  <label class="payment-choice"><input type="radio" name="payment-percent" value="50" required aria-describedby="payment-checkin-note" /> Anticipo del 50 %</label>
+                  <p id="payment-checkin-note" class="payment-checkin-note" role="status" aria-live="polite" hidden>El saldo restante se paga durante el check-in.</p>
+                </div>
+                <div id="payment-estimate" role="status" aria-live="polite">
+                  <div class="payment-amount"><span>A pagar:</span><strong id="payment-due">—</strong></div>
+                  <div class="payment-amount"><span>Saldo:</span><strong id="payment-balance">—</strong></div>
+                  <div class="payment-amount payment-total"><span>Total:</span><strong id="payment-total">—</strong></div>
+                </div>
+              </div>
+            </fieldset>
+            <label class="consent"><input type="checkbox" id="accept-booking-policy" name="acceptBookingPolicy" required /><span>He leído y acepto las <a href="#politicas">políticas de reserva, cancelación y devolución</a> previstas para la apertura.</span></label>
+            <label class="consent"><input type="checkbox" id="accept-data-policy" name="acceptDataPolicy" required /><span>Autorizo el <a href="#tratamiento-datos">tratamiento de mis datos personales</a> para gestionar mi solicitud de reserva y elaborar estadísticas anonimizadas para mejorar el servicio de Mirador Arbolino.</span></label>
+            <p class="form-note" style="margin-top:16px">Entorno de pruebas · No se realizará ningún cobro ni se bloquearán fechas reales. <a href="/admin/" target="_blank" rel="noopener" style="text-decoration:underline">Inicia sesión como administrador</a> y utiliza datos ficticios (correo @example.invalid).</p>
+            <button class="button" type="submit">
+              Reservar
               <svg
                 class="arrow-icon"
                 viewBox="0 0 24 24"
@@ -2459,17 +2852,13 @@
                 <path d="M5 19 19 5M5 5h14v14" />
               </svg>
             </button>
-            <p class="form-note">
-              Proyecto en construcción. Primero verificaremos las fechas; luego
-              podrás continuar a WhatsApp. Las solicitudes están sujetas a
-              confirmación y no se realizan cobros.
-            </p>
             <p
               class="form-feedback"
               id="booking-feedback"
               role="status"
               aria-live="polite"
             ></p>
+            <button id="checkout-reopen" type="button" class="button" hidden>Volver al checkout</button>
           </form>
         </div>
       </section>
@@ -2511,10 +2900,28 @@
           <details>
             <summary>¿Cómo consulto por una futura reserva?</summary>
             <p>
-              Selecciona las fechas y completa tus datos en la sección de
-              reserva. La solicitud se prepara para enviarla por WhatsApp; las
-              fechas, tarifas y condiciones se confirmarán personalmente.
+              Selecciona el alojamiento y las fechas, completa tus datos y elige la modalidad de pago. Una vez habilitados los pagos reales, recibirás la confirmación de la reserva por correo electrónico tras la aprobación del pago. Por ahora el checkout de esta versión es una simulación privada y no realiza cobros.
             </p>
+          </details>
+          <details>
+            <summary>¿Debo pagar el total para reservar?</summary>
+            <p>No. Podrás pagar el 100 % al reservar (opción seleccionada por defecto) o abonar un anticipo del 50 % y pagar el saldo restante durante el check-in. La reserva se confirmará tras la aprobación del pago. El correo de confirmación indicará el importe abonado y el saldo pendiente, si lo hay.</p>
+          </details>
+          <details>
+            <summary>¿Puedo cancelar y recibir una devolución?</summary>
+            <p>Si cancelas con al menos 24 horas de antelación a la hora de entrada indicada en tu confirmación (hora de Colombia), recibirás el 100 % del dinero abonado. Con menos de 24 horas, se retendrá una penalidad del 50 % del valor total de la reserva, hasta el importe abonado. Si pagaste solo el anticipo del 50 %, no habrá devolución ni cobro del saldo pendiente; si pagaste el 100 %, se devolverá el 50 %. Los derechos legales aplicables prevalecen. Consulta las <a href="#politicas">políticas completas</a>.</p>
+          </details>
+          <details>
+            <summary>¿Puedo cambiar las fechas de mi reserva?</summary>
+            <p>Sí, puedes solicitar el reagendamiento sin penalidad con al menos 24 horas de antelación a la entrada, sujeto a disponibilidad. Puedes cambiar la duración de la estancia; se mantiene la misma referencia y se recalcula el precio según las nuevas fechas. Si quedan menos de 24 horas, no es posible reagendar: se aplica la política de cancelación con penalidad del 50 % del valor total, hasta el importe abonado, y deberás contratar y pagar una nueva reserva.</p>
+          </details>
+          <details>
+            <summary>¿Qué pasa con el dinero que ya pagué si cambio las fechas?</summary>
+            <p>Conservamos tus pagos anteriores. Si el dinero abonado cubre al menos el 50 % del nuevo total, el saldo restante se paga durante el check-in. Si no alcanza el 50 %, debes completar ese anticipo o pagar el saldo completo antes de confirmar el cambio. Si el dinero abonado supera el nuevo valor total, se devolverá únicamente la diferencia. No se duplica el pago original.</p>
+          </details>
+          <details>
+            <summary>¿Cómo recibiré mi devolución y cuánto tarda?</summary>
+            <p>Las devoluciones por cancelación o reagendamiento se gestionarán manualmente mediante transferencia bancaria o Nequi, según el medio acordado, en un máximo de 10 días calendario desde la solicitud de devolución. Para solicitarla, comunícate por nuestro <a href="https://wa.me/573204988059">canal oficial de WhatsApp</a> con la referencia de tu reserva. Se respetarán los plazos legales más favorables que correspondan.</p>
           </details>
           <details>
             <summary>¿Qué opciones de alojamiento tendrá?</summary>
@@ -2536,12 +2943,27 @@
               ¿Habrá reservas con disponibilidad en tiempo real?
             </summary>
             <p>
-              Puedes seleccionar fechas y enviar una solicitud desde el
-              formulario. La disponibilidad todavía se confirma por WhatsApp; el
-              calendario no está conectado a un inventario en tiempo real y no
-              se procesan pagos.
+              El calendario consulta la disponibilidad registrada en nuestra base de datos. Al habilitarse los pagos reales, las fechas se retendrán temporalmente durante el proceso de pago y la reserva se confirmará cuando este sea aprobado. En esta versión de prueba no se realizan cobros ni se bloquean fechas reales.
             </p>
           </details>
+        </div>
+      </section>
+      <section class="faq" id="politicas">
+        <div><span class="eyebrow">Información importante</span><h2>Políticas de<br />reserva y devolución</h2><p>Condiciones previstas para la apertura. Los pagos en línea todavía no están habilitados.</p></div>
+        <div>
+          <details open><summary>Pago y confirmación</summary><p>Podrás pagar el 100 % del valor total (opción predeterminada) o abonar un anticipo del 50 %. Si eliges el anticipo, el saldo restante se paga durante el check-in. La reserva solo se confirmará tras verificar la aprobación del pago. El correo de confirmación indicará el valor total, el importe abonado y el saldo pendiente, con el recordatorio de pago durante el check-in cuando corresponda.</p></details>
+          <details><summary>Cancelación con al menos 24 horas</summary><p>Si solicitas la cancelación al menos 24 horas antes de la hora de entrada comunicada en la confirmación, en horario de Colombia, se devolverá el 100 % del dinero abonado.</p></details>
+          <details><summary>Cancelación con menos de 24 horas</summary><p>Se aplicará una penalidad del 50 % del valor total de la reserva, hasta el importe efectivamente abonado. Si pagaste el 100 %, se devolverá el 50 % del total. Si abonaste el 50 %, no habrá devolución del anticipo ni cobro del saldo pendiente por esta cancelación. Si abonaste un importe intermedio, se devolverá únicamente lo que exceda la penalidad.</p></details>
+          <details><summary>Cambio de fechas (reagendamiento)</summary><p>Con al menos 24 horas de antelación a la entrada (15:00, hora de Colombia, horario provisional de esta versión), puedes solicitar nuevas fechas sin penalidad, sujetas a disponibilidad, incluyendo estancias más cortas o más largas. Se conserva la referencia de la reserva y el dinero abonado, y se recalcula la tarifa. Si los pagos previos cubren al menos el 50 % del nuevo total, el saldo restante se paga durante el check-in. Si no alcanzan el 50 %, debes completar el anticipo o pagar el saldo completo antes de confirmar el cambio. Si lo abonado excede el nuevo total, se tramitará la devolución de la diferencia. Con menos de 24 horas no se permite reagendar: se aplica la penalidad de cancelación del 50 % del valor total (hasta el importe abonado) y es necesario contratar y pagar una nueva reserva. Los derechos legales aplicables prevalecen.</p></details><details><summary>Solicitud y método de devolución</summary><p>Solicita la cancelación, el cambio de fechas o la devolución por nuestro <a href="https://wa.me/573204988059">canal de WhatsApp</a>, indicando la referencia de la reserva. Toda devolución que corresponda, por cancelación o reagendamiento, se gestionará manualmente por transferencia bancaria o Nequi, según el medio acordado, dentro de un máximo de 10 días calendario desde la solicitud de devolución, sin perjuicio de plazos legales más favorables.</p></details>
+          <details><summary>Derechos del consumidor</summary><p>Estas condiciones no limitan los derechos irrenunciables previstos en la legislación colombiana, incluido el retracto cuando proceda. Si Mirador Arbolino cancela la estancia sin causa atribuible al huésped, se devolverá íntegramente el dinero abonado, sin perjuicio de otros derechos aplicables.</p></details>
+        </div>
+      </section>
+      <section class="faq" id="tratamiento-datos">
+        <div><span class="eyebrow">Privacidad</span><h2>Tratamiento de<br />datos personales</h2></div>
+        <div>
+          <details open><summary>Finalidad del tratamiento</summary><p>Mirador Arbolino utiliza los datos de contacto, fecha de nacimiento y estancia para atender solicitudes, comprobar la mayoría de edad declarada, identificar posibles registros duplicados, gestionar reservas y comunicarse con el huésped. También podrá utilizar información anonimizada para estadísticas de ocupación y mejora del servicio, sin identificar a los huéspedes. Esta autorización no incluye comunicaciones publicitarias.</p></details>
+          <details><summary>Cómo se gestionan tus datos</summary><p>En este entorno de pruebas, utiliza únicamente datos ficticios. La fecha de nacimiento se registra con acceso restringido y no se comparte por WhatsApp ni se publica en informes. Los datos se utilizarán únicamente para las finalidades informadas y se limitará su acceso a quienes lo necesiten para prestar el servicio.</p></details>
+          <details><summary>Tus derechos y contacto</summary><p>Puedes solicitar conocer, actualizar, rectificar o suprimir tus datos, consultar la autorización o solicitar su revocación cuando corresponda, mediante nuestro <a href="https://wa.me/573204988059">canal oficial de contacto</a>. Este aviso preliminar se completará con la identificación y los datos de contacto del responsable antes de habilitar reservas y pagos en línea.</p></details>
         </div>
       </section>
     </main>
@@ -2581,6 +3003,12 @@
       >
         <path d="M5 19 19 5M5 5h14v14" /></svg
     ></a>
+    <dialog id="checkout-dialog" aria-labelledby="checkout-title" aria-describedby="checkout-close-note">
+      <div class="checkout-modal-toolbar"><span>Mirador Arbolino · Pago de prueba</span><button type="button" id="checkout-close" aria-label="Cerrar checkout">×</button></div>
+      <p id="checkout-close-note" class="checkout-close-note">Puedes cerrar y volver al checkout. El tiempo de retención sigue corriendo.</p>
+      <div id="checkout-feedback" role="status" aria-live="polite"></div>
+      <section id="test-booking-result" hidden tabindex="-1" aria-label="Resultado de la reserva de prueba"></section>
+    </dialog>
     <dialog class="tour-dialog" id="tour-dialog" aria-labelledby="tour-title">
       <div class="tour-toolbar">
         <h2 id="tour-title">Recorre la casa del árbol · 360°</h2>
@@ -2677,47 +3105,170 @@
         accommodation = document.querySelector("#accommodation"),
         guestCount = document.querySelector("#guest-count");
 
+      const accommodationError = document.querySelector("#accommodation-error");
+      const retryAccommodations = document.querySelector("#retry-accommodations");
+      let loadingAccommodations = false;
+
       async function cargarAlojamientos() {
+        if (loadingAccommodations) return;
+        loadingAccommodations = true;
+        const previous = accommodation.value;
+        const submit = bookingForm.querySelector('button[type="submit"]');
+        accommodation.disabled = true;
+        submit.disabled = true;
+        retryAccommodations.hidden = true;
+        accommodationError.hidden = true;
+        accommodation.replaceChildren(new Option("Cargando alojamientos...", ""));
+        let errorMessage = "No pudimos conectar con el sistema de reservas. Inténtalo nuevamente.";
         try {
-          const respuesta = await fetch("/api/alojamientos");
-
-          if (!respuesta.ok) {
-            throw new Error("No se pudieron cargar los alojamientos");
+          let datos;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 8000);
+            try {
+              const respuesta = await fetch("/api/alojamientos", {
+                cache: "no-store",
+                headers: { Accept: "application/json" },
+                signal: controller.signal,
+              });
+              if (!respuesta.ok) {
+                const details = await respuesta.json().catch(() => ({}));
+                const status = Number(details.supabase_status);
+                const err = new Error("API alojamientos: HTTP " + respuesta.status);
+                err.permanent = respuesta.status === 404 || respuesta.status === 401 ||
+                  respuesta.status === 403 || [401,403].includes(status) ||
+                  details.error === "Configuración incompleta";
+                throw err;
+              }
+              datos = await respuesta.json();
+              if (!Array.isArray(datos)) throw new Error("Respuesta de alojamientos inválida");
+              break;
+            } catch (error) {
+              console.warn("Intento de carga de alojamientos", attempt + 1, error);
+              if (attempt === 2 || error.permanent) throw error;
+              await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
+            } finally {
+              clearTimeout(timeout);
+            }
           }
-
-          const datos = await respuesta.json();
-
-          const codigos = {
-            1: "treehouse",
-            2: "cabin",
-          };
-
+          const codigos = { 1: "treehouse", 2: "cabin" };
           const opciones = datos
-            .filter((item) => codigos[item.id])
-            .map((item) => {
+            .filter(item => item && codigos[item.id] && Number(item.capacidad) > 0)
+            .map(item => {
               const opcion = new Option(item.nombre, codigos[item.id]);
-
               opcion.dataset.capacidad = item.capacidad;
+              opcion.dataset.precio = item.precio_noche ?? "";
+              opcion.dataset.precioEntreSemana = item.precio_noche_entre_semana ?? item.precio_noche ?? "";
+              if(!Array.isArray(item.tarifas_especiales))throw Error("Tarifas especiales no disponibles");
+              opcion.dataset.tarifasEspeciales=JSON.stringify(item.tarifas_especiales);
               return opcion;
             });
-
-          if (opciones.length === 0) {
-            throw new Error("No hay alojamientos disponibles");
+          if (!opciones.length) {
+            errorMessage = "No se encontraron alojamientos habilitados. Inténtalo más tarde.";
+            throw new Error("Catálogo de alojamientos vacío");
           }
-
           accommodation.replaceChildren(...opciones);
+          if (opciones.some(option => option.value === previous)) accommodation.value = previous;
           accommodation.disabled = false;
           accommodation.dispatchEvent(new Event("change"));
+          submit.disabled = false;
         } catch (error) {
           console.error(error);
-
-          accommodation.replaceChildren(
-            new Option("Alojamientos no disponibles", ""),
-          );
-
+          accommodation.replaceChildren(new Option("No se pudieron cargar los alojamientos", ""));
           accommodation.disabled = true;
+          submit.disabled = true;
+          accommodationError.textContent = errorMessage;
+          accommodationError.hidden = false;
+          retryAccommodations.hidden = false;
+          updateSummary();
+        } finally {
+          loadingAccommodations = false;
         }
       }
+      retryAccommodations.addEventListener("click", cargarAlojamientos);
+
+      const guestName = document.querySelector("#guest-name");
+      const guestDob = document.querySelector("#guest-dob");
+      function adultBirthDate(value) {
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const d=new Date(value+"T00:00:00Z");
+  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)return false;
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
+  const cutoff=years=>{
+    const year=Number(parts.year)-years,month=Number(parts.month),day=Math.min(Number(parts.day),new Date(Date.UTC(year,month,0)).getUTCDate());
+    return String(year).padStart(4,"0")+"-"+parts.month+"-"+String(day).padStart(2,"0");
+  };
+  return value>=cutoff(120)&&value<=cutoff(18);
+}
+      function validateDob() {
+        const valid = adultBirthDate(guestDob.value);
+        showFieldError(guestDob,"dob-error",valid?"":"Introduce una fecha de nacimiento válida. Debes tener al menos 18 años.");
+        return valid;
+      }
+      guestDob.addEventListener("change",validateDob);
+      guestDob.addEventListener("blur",()=>{if(guestDob.value)validateDob();});
+      guestDob.addEventListener("invalid",validateDob);
+      guestDob.addEventListener("input",()=>{if(!document.getElementById("dob-error").hidden)validateDob();});
+      const guestEmail = document.querySelector("#guest-email");
+      const guestPhone = document.querySelector("#guest-phone");
+      const guestPhoneCode = document.querySelector("#guest-phone-code");
+      function showFieldError(input, errorId, message) {
+        input.setCustomValidity(message);
+        const error = document.getElementById(errorId);
+        error.textContent = message;
+        error.hidden = !message;
+        input.setAttribute("aria-invalid", message ? "true" : "false");
+      }
+      function validateName() {
+        const valid = guestName.value.trim().split(/\s+/).filter(Boolean).length >= 2;
+        showFieldError(guestName, "name-error", valid ? "" : "Introduce tu nombre y al menos un apellido.");
+        return valid;
+      }
+      guestName.addEventListener("blur", validateName);
+      guestName.addEventListener("invalid", validateName);
+      guestName.addEventListener("input", () => { if (!document.getElementById("name-error").hidden) validateName(); });
+      function validateEmail() {
+        guestEmail.setCustomValidity("");
+        const valid = guestEmail.value.trim() && !guestEmail.validity.typeMismatch &&
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.value.trim());
+        showFieldError(guestEmail, "email-error", valid ? "" : "Introduce un correo electrónico válido, por ejemplo nombre@dominio.com.");
+        return Boolean(valid);
+      }
+      function phoneDigits() {
+        return guestPhone.value.replace(/[\s().-]/g, "");
+      }
+      function validatePhone() {
+        const digits = phoneDigits();
+        const code = guestPhoneCode.value;
+        const valid = /^\d{7,14}$/.test(digits) && /^\+\d{1,3}$/.test(code) &&
+          code.length - 1 + digits.length <= 15 && (code !== "+57" || digits.length === 10);
+        showFieldError(guestPhone, "phone-error", valid ? "" :
+          (code === "+57" ? "Introduce los 10 dígitos de tu teléfono en Colombia, sin el +57." : "Introduce un número válido sin repetir el código de país."));
+        return valid;
+      }
+      guestEmail.addEventListener("blur", validateEmail);
+      guestEmail.addEventListener("invalid", validateEmail);
+      guestEmail.addEventListener("input", () => { if (!document.getElementById("email-error").hidden) validateEmail(); });
+      guestPhone.addEventListener("blur", validatePhone);
+      guestPhone.addEventListener("invalid", validatePhone);
+      guestPhone.addEventListener("input", () => { if (!document.getElementById("phone-error").hidden) validatePhone(); });
+      function updatePhoneCountry() {
+        const option = guestPhoneCode.selectedOptions[0];
+        document.querySelector("#phone-country-flag").textContent = option?.dataset.flag || "🌐";
+        document.querySelector("#phone-country-prefix").textContent = guestPhoneCode.value;
+      }
+      updatePhoneCountry();
+      window.addEventListener("pageshow", updatePhoneCountry);
+      guestPhoneCode.addEventListener("input", updatePhoneCountry);
+      guestPhoneCode.addEventListener("change", () => {
+        updatePhoneCountry();
+        guestPhone.placeholder = guestPhoneCode.value === "+57" ? "300 123 4567" : "Número de teléfono";
+        if (guestPhone.value || !document.getElementById("phone-error").hidden) validatePhone();
+      });
+      bookingForm.addEventListener("input", () => {
+        const feedback = document.querySelector("#booking-feedback");
+        if (feedback.querySelector("a")) feedback.textContent = "";
+      });
 
       cargarAlojamientos();
 
@@ -2773,6 +3324,7 @@
               "Baño",
               "Terraza romántica",
               "Mirador hacia Neiva",
+              "Desayuno incluido",
             ],
           },
 
@@ -2793,11 +3345,7 @@
         if (foto) {
           const imagen = document.querySelector("#booking-accommodation-photo");
 
-          imagen.src = foto.src;
-          imagen.alt = foto.descripcion;
-
-          document.querySelector("#booking-accommodation-caption").textContent =
-            foto.descripcion;
+          transitionBookingPhoto(imagen, foto);
 
           const etiquetas = foto.caracteristicas.map((texto) => {
             const etiqueta = document.createElement("span");
@@ -2813,6 +3361,7 @@
         cargarDisponibilidad();
       });
       guestCount.addEventListener("change", updateSummary);
+      bookingForm.querySelectorAll('input[name="payment-percent"]').forEach(input => input.addEventListener("change", updateSummary));
       function formatDate(v) {
         return new Intl.DateTimeFormat("es-CO", {
           day: "numeric",
@@ -2820,137 +3369,329 @@
           year: "numeric",
         }).format(new Date(v + "T12:00:00"));
       }
-      function updateSummary() {
-        let text =
-          accommodation.value === "cabin" ? "La Cabaña" : "Casa del Árbol";
-        if (
-          arrival.value &&
-          departure.value &&
-          departure.value > arrival.value
-        ) {
-          const nights = Math.round(
-            (new Date(departure.value + "T12:00:00") -
-              new Date(arrival.value + "T12:00:00")) /
-              86400000,
-          );
-          text += " · " + nights + " " + (nights === 1 ? "noche" : "noches");
-        }
-        document.querySelector("#stay-summary").textContent = text;
+      const bookingMoney = new Intl.NumberFormat("es-CO", {
+        style: "currency", currency: "COP", maximumFractionDigits: 0,
+      });
+      const reducedBookingMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function fadeBooking(element, delay = 0, duration = 320) {
+        if (reducedBookingMotion() || !element.animate) return;
+        element.getAnimations?.().forEach(animation => animation.cancel());
+        element.animate([{opacity: 0.18}, {opacity: 1}], {duration, delay, easing: "ease-out", fill: "backwards"});
       }
+      function setBookingText(element, value, delay = 0) {
+        if (element.textContent.trim() === value) return false;
+        element.textContent = value;
+        fadeBooking(element, delay);
+        return true;
+      }
+      let photoRequest = 0;
+      function transitionBookingPhoto(image, photo) {
+        const requested = ++photoRequest;
+        const caption = document.querySelector("#booking-accommodation-caption");
+        if (image.getAttribute("src") === photo.src) {
+          image.alt = photo.descripcion;
+          setBookingText(caption, photo.descripcion);
+          return;
+        }
+        const next = new Image();
+        const show = () => {
+          if (requested !== photoRequest) return;
+          image.src = photo.src;
+          image.alt = photo.descripcion;
+          fadeBooking(image, 0, 480);
+          setBookingText(caption, photo.descripcion);
+        };
+        next.onload = show;
+        next.onerror = () => { if (requested === photoRequest) console.warn("No se pudo cargar la imagen del alojamiento"); };
+        next.src = photo.src;
+      }
+      function updateSummary() {
+        const option = accommodation.selectedOptions[0];
+        const start = Date.parse(arrival.value);
+        const end = Date.parse(departure.value);
+        const nights = (end - start) / 86400000;
+        const hasDates = Number.isInteger(nights) && nights > 0;
+        let text = accommodation.value === "cabin" ? "La Cabaña" : "Casa del Árbol";
+        if (hasDates) text += " · " + nights + " " + (nights === 1 ? "noche" : "noches");
+        setBookingText(document.querySelector("#stay-summary"), text);
+        const price = document.querySelector("#booking-price");
+        const original = document.querySelector("#booking-price-original");
+        const current = document.querySelector("#booking-price-current");
+        const due = document.querySelector("#payment-due");
+        const balance = document.querySelector("#payment-balance");
+        const total = document.querySelector("#payment-total");
+        const weekend = Number(option?.dataset.precio);
+        const weekday = Number(option?.dataset.precioEntreSemana);
+        const percent = Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value);
+        document.querySelector("#payment-checkin-note").hidden=percent!==50;
+        const valid = !accommodation.disabled && hasDates && Number.isFinite(weekend) && weekend > 0 &&
+          Number.isFinite(weekday) && weekday > 0 && [50,100].includes(percent);
+        if (!valid) {
+          price.hidden = true;
+          original.hidden = true;
+          original.textContent = "";
+          original.classList.remove("draw-strike");
+          current.textContent = "";
+          [due, balance, total].forEach(element => setBookingText(element, "—"));
+          return;
+        }
+        const quote = calculateStayPrice(start, end, weekday, weekend);
+        const reference = nights * weekend;
+        const initial = quote.total * percent / 100;
+        price.hidden = false;
+        const discounted = !quote.special && reference > quote.total;
+        let draw = false;
+        if (discounted) {
+          const oldText = bookingMoney.format(reference);
+          draw = original.hidden || original.textContent !== oldText;
+          original.hidden = false;
+          if (draw) {
+            original.textContent = oldText;
+            original.classList.remove("draw-strike");
+            void original.offsetWidth;
+            original.classList.add("draw-strike");
+          }
+        } else {
+          original.hidden = true;
+          original.textContent = "";
+          original.classList.remove("draw-strike");
+        }
+        setBookingText(current, bookingMoney.format(quote.total), draw ? 170 : 0);
+        setBookingText(due, bookingMoney.format(initial));
+        setBookingText(balance, bookingMoney.format(quote.total - initial));
+        setBookingText(total, bookingMoney.format(quote.total));
+      }
+      function calculateStayPrice(start, end, weekday, weekend) {
+        let weekdays=0,weekends=0,total=0,special=false;
+        const rates=JSON.parse(accommodation.selectedOptions[0]?.dataset.tarifasEspeciales||"[]");
+        for(let day=start;day<end;day+=86400000){
+          const d=new Date(day),dow=d.getUTCDay(),date=d.toISOString().slice(0,10),isWeekend=[0,5,6].includes(dow);
+          if(isWeekend)weekends++;else weekdays++;
+          const rate=rates.find(t=>t.fecha_inicio<=date&&date<=t.fecha_fin);
+          if(rate)special=true;
+          total+=rate?Number(rate.precio_noche):(isWeekend?weekend:weekday);
+        }
+        return {weekdays,weekends,total,special};
+      }
+      let bookingRequest = null;
+      let bookingSubmitting = false;
+      let confirmationTimer,checkoutPoll,checkoutState=null,checkoutBusy=false,checkoutUncertain=null,checkoutChoice="Nequi",checkoutClockOffset=0,checkoutSession=null;
+      const previewOrigin = "https://feature-reservas-politicas-p.mirador-arbolino.pages.dev";
+
+      const checkoutKey="arbolino-preview-checkout-v1";
+      const checkoutResult=()=>document.querySelector("#test-booking-result");
+      const checkoutDialog=document.querySelector("#checkout-dialog"),checkoutReopen=document.querySelector("#checkout-reopen"),checkoutClose=document.querySelector("#checkout-close");
+      function openCheckoutModal(){if(!checkoutSession)return;checkoutReopen.hidden=false;if(!checkoutDialog.open){checkoutDialog.showModal();document.documentElement.classList.add("checkout-modal-open");checkoutDialog.scrollTop=0;checkoutClose.focus({preventScroll:true});}}
+      function closeCheckoutModal(){if(checkoutDialog.open)checkoutDialog.close();}
+      checkoutClose.addEventListener("click",closeCheckoutModal);
+      checkoutDialog.addEventListener("close",()=>{if(receiptPrinting||checkoutDialog.open)return;document.documentElement.classList.remove("checkout-modal-open");checkoutReopen.hidden=!checkoutSession;if(checkoutSession)checkoutReopen.focus({preventScroll:true});});
+      checkoutReopen.addEventListener("click",()=>{openCheckoutModal();checkoutCall();});
+      function saveCheckout(session){checkoutSession=session;checkoutReopen.hidden=!session;if(!session)closeCheckoutModal();try{if(session)sessionStorage.setItem(checkoutKey,JSON.stringify(session));else sessionStorage.removeItem(checkoutKey);}catch{}}
+      function checkoutElement(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(cls)node.className=cls;return node;}
+      function checkoutButton(label,action,cls=""){const b=checkoutElement("button",label,"checkout-button "+cls);b.type="button";b.disabled=checkoutBusy;b.addEventListener("click",action);return b;}
+      function checkoutNotice(text){const feedback=document.querySelector("#booking-feedback");feedback.textContent=text;}
+      function stopCheckoutTimers(){clearTimeout(confirmationTimer);clearTimeout(checkoutPoll);}
+      function checkoutActive(){return checkoutState?.estado==="retenida";}
+      async function checkoutCall(operation={operacion:"estado"}){
+        if(!checkoutSession||checkoutBusy)return;
+        checkoutBusy=true;clearTimeout(checkoutPoll);
+        const session=checkoutSession;
+        const feedback=document.querySelector("#checkout-feedback");
+        checkoutResult().querySelectorAll("button,select").forEach(b=>b.disabled=true);
+        feedback.textContent=operation.operacion==="estado"?"Consultando estado...":"Procesando pago simulado...";
+        const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),15000);
+        try{
+          const res=await fetch("/api/admin",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"test_checkout",referencia:session.referencia,solicitud:session.solicitud,...operation}),signal:ctrl.signal});
+          const data=await res.json().catch(()=>({}));
+          if(!res.ok){
+            if(res.status===401){feedback.textContent="Inicia sesión como administrador para continuar.";const link=checkoutElement("a"," Iniciar sesión");link.href="/admin/";link.target="_blank";link.rel="noopener";feedback.append(link);return;}
+            if(res.status===409){checkoutUncertain=null;feedback.textContent=data.error||"Consulta el estado antes de continuar.";if(data.code==="CHECKOUT_NO_ENCONTRADO"){checkoutNotice(feedback.textContent);stopCheckoutTimers();saveCheckout(null);checkoutState=null;bookingRequest=null;checkoutResult().hidden=true;checkoutResult().replaceChildren();}return;}
+            throw Error(data.error||"No se pudo verificar el resultado.");
+          }
+          if(checkoutSession!==session||data.prueba!==true||data.referencia!==session.referencia||!Number.isFinite(Date.parse(data.ahora)))throw Error("Resultado no verificable.");
+          checkoutState=data;checkoutClockOffset=Date.parse(data.ahora)-Date.now();checkoutUncertain=null;feedback.textContent="";
+          if(data.estado!=="retenida")cargarDisponibilidad();
+        }catch(e){if(operation.operacion!=="estado")checkoutUncertain=operation;feedback.textContent="No se pudo verificar la respuesta. No se generará otro intento: reintenta la misma operación o consulta el estado.";}
+        finally{clearTimeout(timeout);checkoutBusy=false;if(checkoutSession===session){renderCheckout();scheduleCheckout();}}
+      }
+      function scheduleCheckout(){
+        stopCheckoutTimers();
+        if(!checkoutSession||!checkoutActive())return;
+        const update=()=>{
+          const seconds=Math.max(0,Math.ceil((Date.parse(checkoutState.retencion_hasta)-Date.now()-checkoutClockOffset)/1000));
+          const clock=checkoutResult().querySelector("[data-checkout-clock]");if(clock)clock.textContent=seconds?Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"00:00";
+          if(seconds)confirmationTimer=setTimeout(update,1000);
+          else{checkoutResult().querySelectorAll("[data-checkout-pay]").forEach(b=>b.disabled=true);clearTimeout(checkoutPoll);checkoutPoll=setTimeout(()=>checkoutCall(),5000);}
+        };update();
+        if(!checkoutBusy&&Date.parse(checkoutState.retencion_hasta)>Date.now()+checkoutClockOffset)checkoutPoll=setTimeout(()=>checkoutCall(),checkoutState.intento?.estado==="pendiente"?5000:15000);
+      }
+
+
+      let receiptPrinting=false;
+      function printReservationReceipt(){
+        const d=checkoutState;
+        if(receiptPrinting||!d||d.prueba!==true||d.estado!=="confirmada")return;
+        const article=checkoutElement("article",null);article.id="receipt-print-sheet";
+        article.append(checkoutElement("p","Mirador Arbolino","receipt-brand"),checkoutElement("p","Un refugio entre las ramas","receipt-tagline"),checkoutElement("p","Entorno de prueba","receipt-kicker"),checkoutElement("h1","Comprobante de reserva"));
+        article.append(checkoutElement("p",Number(d.pagado)>0?"Reserva confirmada · Pago simulado registrado":"Reserva confirmada · Sin pago registrado","receipt-status"));
+        const list=checkoutElement("dl");
+        const values=[["Reserva",d.codigo||"Confirmada"],["Referencia",d.referencia,"receipt-reference"],["Alojamiento",Number(d.alojamiento)===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Valor total",bookingMoney.format(Number(d.total))],["Total pagado (simulado)",bookingMoney.format(Number(d.pagado)),"receipt-paid"],["Saldo pendiente",bookingMoney.format(Number(d.saldo))]];
+        for(const [label,value,cls] of values){const row=checkoutElement("div",null,"receipt-row"+(cls?" "+cls:""));row.append(checkoutElement("dt",label),checkoutElement("dd",value));list.append(row);}
+        article.append(list);
+        if(Number(d.saldo)>0)article.append(checkoutElement("p","El saldo restante de "+bookingMoney.format(Number(d.saldo))+" se paga durante el check-in.","receipt-status"));
+        article.append(checkoutElement("p","Comprobante de prueba. No acredita un pago real ni constituye una factura. No se ha enviado un correo de confirmación.","receipt-note"));
+        const hadModal=checkoutDialog.open,scroll=checkoutDialog.scrollTop;
+        receiptPrinting=true;
+        document.body.append(article);
+        document.documentElement.classList.add("receipt-printing");
+        document.documentElement.classList.remove("checkout-modal-open");
+        // Remove the native dialog from the top layer; print only the direct body child.
+        if(hadModal)checkoutDialog.close();
+        const restore=()=>{
+          if(!receiptPrinting)return;
+          receiptPrinting=false;
+          article.remove();
+          document.documentElement.classList.remove("receipt-printing");
+          window.removeEventListener("afterprint",restore);
+          if(hadModal&&checkoutSession){openCheckoutModal();checkoutDialog.scrollTop=scroll;}
+        };
+        window.addEventListener("afterprint",restore,{once:true});
+        try{window.print();}catch(e){restore();const feedback=document.querySelector("#checkout-feedback");feedback.textContent="No se pudo abrir la impresión. Inténtalo nuevamente.";}
+      }
+      function renderCheckoutSuccess(root,d){
+        const hero=checkoutElement("div",null,"checkout-success-hero");
+        // Decorative vector artwork, independent of the reservation data.
+        hero.innerHTML='<svg class="checkout-success-landscape" viewBox="0 0 600 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="checkout-mist" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#faf9f4" stop-opacity="0"/><stop offset="1" stop-color="#faf9f4"/></linearGradient><g id="checkout-pine"><path d="M0 -25L-9 -9H-5L-13 3H-7L-16 15H16L7 3H13L5 -9H9Z"/><path d="M-1 13H1V20H-1Z"/></g></defs><path d="M0 65Q45 49 90 61T174 45Q220 29 262 58T351 69Q397 56 442 68T527 39Q571 26 600 40V145H0Z" fill="#dfe4d2"/><path d="M0 91Q45 68 92 87T179 80Q220 59 275 94T371 84Q422 65 466 84T550 59L600 69V145H0Z" fill="#c6d0b1" opacity=".8"/><g fill="#a5b68f" opacity=".54"><use href="#checkout-pine" transform="translate(18 108) scale(.8)"/><use href="#checkout-pine" transform="translate(48 113) scale(.55)"/><use href="#checkout-pine" transform="translate(82 106) scale(.85)"/><use href="#checkout-pine" transform="translate(116 119) scale(.65)"/><use href="#checkout-pine" transform="translate(462 116) scale(.65)"/><use href="#checkout-pine" transform="translate(499 105) scale(.9)"/><use href="#checkout-pine" transform="translate(533 113) scale(.7)"/><use href="#checkout-pine" transform="translate(573 100)"/></g><rect width="600" height="145" fill="url(#checkout-mist)"/><g transform="translate(590 -12) rotate(15)" fill="#a4b181" opacity=".75"><path d="M0 0Q-40 24 -106 63" fill="none" stroke="#8c9b73" stroke-width="1.5"/><path d="M-24 16Q-57 -2 -54 26Q-37 34 -24 16ZM-43 29Q-10 9 -10 42Q-28 45 -43 29ZM-63 40Q-91 21 -94 44Q-79 54 -63 40ZM-78 49Q-48 38 -53 65Q-68 68 -78 49ZM-98 59Q-124 44 -126 69Q-111 73 -98 59Z"/></g></svg><svg class="checkout-success-check" viewBox="0 0 96 96" aria-hidden="true"><g fill="none" stroke="#96aa6e" stroke-width="3" stroke-linecap="round"><path d="M48 4v7M34 7l4 6M62 7l-4 6"/></g><circle cx="48" cy="55" r="37" fill="#d6e2bf"/><path d="m31 55 11 11 24-25" fill="none" stroke="#193a2c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        const heading=checkoutElement("h3","¡Gracias por reservar con nosotros!","checkout-success-title");heading.id="checkout-title";
+        const banner=checkoutElement("p","Tu pago ha sido confirmado correctamente.","checkout-success-banner");
+        const message=checkoutElement("p","En la versión definitiva recibirás un correo con la confirmación de tu reserva y la información importante de tu estadía.","checkout-success-message");
+        const note=checkoutElement("p","Entorno de prueba · No se ha cobrado dinero real ni se ha enviado un correo. Las confirmaciones por correo se habilitarán más adelante.","checkout-success-note");
+        const summary=checkoutElement("dl",null,"checkout-summary checkout-success-summary");
+        const values=[["Reserva",d.codigo||"Confirmada"],["Alojamiento",Number(d.alojamiento)===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Valor total",bookingMoney.format(Number(d.total))],["Total pagado (simulado)",bookingMoney.format(Number(d.pagado)),"checkout-total-row"],["Saldo pendiente",bookingMoney.format(Number(d.saldo)),Number(d.saldo)===0?"checkout-zero-row":""]];
+        for(const [label,value,cls] of values){const row=checkoutElement("div",null,cls);row.append(checkoutElement("dt",label),checkoutElement("dd",value));summary.append(row);}
+        const actions=checkoutElement("div",null,"checkout-success-actions"),details=checkoutElement("details",null,"checkout-receipt-details"),detailsTitle=checkoutElement("summary","Detalles y comprobante de mi reserva");
+        const reference=checkoutElement("p","Referencia: "+d.referencia,"checkout-receipt-reference");details.append(detailsTitle,reference,checkoutButton("Imprimir comprobante de prueba",printReservationReceipt));
+        const view=checkoutButton("Ver mi reserva",()=>{details.open=true;details.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});detailsTitle.focus({preventScroll:true});},"primary");
+        const home=checkoutButton("Volver al inicio",()=>{closeCheckoutModal();window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});
+        actions.append(view,home);
+        const restart=checkoutButton("Iniciar otra reserva de prueba",()=>{stopCheckoutTimers();saveCheckout(null);checkoutState=null;checkoutUncertain=null;bookingRequest=null;root.hidden=true;root.replaceChildren();checkoutNotice("");cargarDisponibilidad();},"checkout-restart");
+        root.append(hero,heading,banner,message,summary);
+        if(Number(d.saldo)>0)root.append(checkoutElement("p","El saldo restante de "+bookingMoney.format(Number(d.saldo))+" se paga durante el check-in.","checkout-success-balance-note"));
+        root.append(actions,details,note,restart);
+      }
+      function renderCheckout(){
+        const root=checkoutResult();const scroll=checkoutDialog.scrollTop;const wasSuccess=checkoutDialog.classList.contains("checkout-confirmed");root.replaceChildren();root.hidden=false;
+        const success=checkoutState?.estado==="confirmada"&&Number(checkoutState.pagado)>0&&Number(checkoutState.pagado)>=Number(checkoutState.importe_anticipo);
+        checkoutDialog.classList.toggle("checkout-confirmed",success);
+        document.querySelector("#checkout-close-note").textContent=success?"Tu reserva está confirmada. Puedes volver a consultar el comprobante desde este navegador.":"Puedes cerrar y volver al checkout. El tiempo de retención sigue corriendo.";
+        if(success){renderCheckoutSuccess(root,checkoutState);checkoutDialog.scrollTop=wasSuccess?scroll:0;return;}
+        const header=checkoutElement("div",null,"checkout-heading");
+        const heading=checkoutElement("h3",checkoutState?.estado==="confirmada"?"Reserva confirmada (simulada)":checkoutState?.estado==="vencida"?"Retención vencida":checkoutState?.estado==="cancelada"?"Reserva cancelada":"Checkout simulado");heading.id="checkout-title";header.append(checkoutElement("span","ENTORNO DE PRUEBA","checkout-kicker"),heading);
+        root.append(header);
+        if(!checkoutState){root.append(checkoutElement("p","Consulta el estado para recuperar tu sesión de prueba."),checkoutButton("Consultar estado",()=>checkoutCall(),"primary"));return;}
+        const d=checkoutState,active=checkoutActive(),pay=d.intento;
+        const status=checkoutElement("p",d.estado==="confirmada"?"Reserva confirmada. Consulta los movimientos registrados para verificar el pago.":d.estado==="vencida"?"El plazo terminó y las fechas ya no están retenidas.":d.estado==="cancelada"?"Esta reserva ya fue cancelada.":pay?.estado==="pendiente"?"Pago en procesamiento. Conserva la retención hasta su vencimiento.":pay?.estado==="rechazado"?"Pago rechazado. Puedes intentar nuevamente mientras la retención esté activa.":pay?.estado==="vencido"?"El intento de pago venció. Puedes intentar nuevamente si queda tiempo.":"Selecciona un método y simula el resultado del pago.","checkout-state "+(d.estado==="confirmada"?"success":d.estado==="vencida"||pay?.estado==="rechazado"?"warning":""));
+        root.append(status);
+        const details=checkoutElement("dl",null,"checkout-summary");
+        const values=[["Reserva",d.codigo||"En proceso"],["Referencia",d.referencia],["Alojamiento",d.alojamiento===1?"Casa del Árbol":"La Cabaña"],["Llegada",formatDate(d.entrada)],["Salida",formatDate(d.salida)],["Huéspedes",d.huespedes],["Total",bookingMoney.format(Number(d.total))],["Importe a pagar",bookingMoney.format(Math.max(0,Number(d.importe_anticipo)-Number(d.pagado)))],["Pago recibido (simulado)",bookingMoney.format(Number(d.pagado))],["Saldo",bookingMoney.format(Number(d.saldo))]];
+        for(const [label,value] of values){const row=checkoutElement("div");row.append(checkoutElement("dt",label),checkoutElement("dd",value));details.append(row);}root.append(details);
+        if(active){
+          const timer=checkoutElement("div",null,"checkout-timer");const clock=checkoutElement("strong","--:--");clock.dataset.checkoutClock="";timer.append(checkoutElement("span","Tiempo de retención restante"),clock);root.append(timer);
+          if(checkoutUncertain){root.append(checkoutButton("Reintentar la misma operación",()=>checkoutCall(checkoutUncertain),"primary"));}
+          else if(pay?.estado==="pendiente"){
+            const controls=checkoutElement("div",null,"checkout-controls");controls.append(checkoutElement("p","Simular respuesta final del proveedor:"));
+            if(pay.checkout)for(const [state,label] of [["aprobado","Aprobar pago pendiente"],["rechazado","Rechazar pago pendiente"],["vencido","Vencer intento"]]){const b=checkoutButton(label,()=>checkoutCall({operacion:"resolver",intento:pay.id,resultado:state}),state==="aprobado"?"primary":"");b.dataset.checkoutPay="";controls.append(b);}
+            else controls.append(checkoutElement("p","Este pago pendiente se gestiona desde Administración."));
+            root.append(controls);
+          }else{
+            const methodLabel=checkoutElement("label","Método de pago (sin datos bancarios)","checkout-method"),method=checkoutElement("select");
+            for(const name of ["Nequi","Tarjeta","Transferencia"]){const opt=checkoutElement("option",name);opt.value=name;method.append(opt);}method.value=checkoutChoice;method.addEventListener("change",()=>checkoutChoice=method.value);methodLabel.append(method);root.append(methodLabel);
+            const controls=checkoutElement("div",null,"checkout-controls");controls.append(checkoutElement("p","Elige el resultado de prueba:"));
+            for(const [state,label] of [["aprobado","Simular pago aprobado"],["rechazado","Simular rechazo"],["pendiente","Simular pendiente"],["vencido","Simular intento vencido"]]){const b=checkoutButton(label,()=>checkoutCall({operacion:"intentar",intento:crypto.randomUUID(),resultado:state,metodo:checkoutChoice}),state==="aprobado"?"primary":"");b.dataset.checkoutPay="";controls.append(b);}
+            root.append(controls);
+          }
+          root.append(checkoutButton("Consultar estado",()=>checkoutCall()));
+        }else{
+          if(d.estado==="confirmada"){
+            const receipt=checkoutButton("Imprimir comprobante de prueba",printReservationReceipt,"primary");root.append(receipt);
+          }
+          root.append(checkoutButton("Iniciar otra reserva de prueba",()=>{stopCheckoutTimers();saveCheckout(null);checkoutState=null;checkoutUncertain=null;bookingRequest=null;root.hidden=true;root.replaceChildren();checkoutNotice("");cargarDisponibilidad();}));
+        }
+        root.append(checkoutElement("p","Simulación privada. No se cobra dinero ni se envían correos. Los registros pertenecen exclusivamente a las tablas de prueba.","checkout-disclaimer"));checkoutDialog.scrollTop=scroll;
+      }
+      function restoreCheckout(){try{const saved=JSON.parse(sessionStorage.getItem(checkoutKey)||"null");if(saved&&typeof saved.referencia==="string"&&typeof saved.solicitud==="string"){saveCheckout(saved);renderCheckout();openCheckoutModal();checkoutCall();}}catch{}}
       bookingForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (arrival.value < dateISO(new Date())) {
-          arrival.setCustomValidity("Elige una fecha de hoy o posterior.");
-          arrival.reportValidity();
-          return;
-        }
-        arrival.setCustomValidity("");
-        if (departure.value <= arrival.value) {
-          departure.setCustomValidity(
-            "La salida debe ser posterior a la llegada.",
-          );
-          departure.reportValidity();
-          return;
-        }
-        if (!bookingForm.reportValidity()) return;
-
-        const idsAlojamiento = {
-          treehouse: 1,
-          cabin: 2,
-        };
-
-        const alojamientoId = idsAlojamiento[accommodation.value];
-        const fechaEntrada = arrival.value;
-        const fechaSalida = departure.value;
+        if (bookingSubmitting) return;
+        if(checkoutSession){openCheckoutModal();checkoutCall();return;}
         const feedback = document.querySelector("#booking-feedback");
-
-        if (!alojamientoId) {
-          feedback.textContent = "Selecciona un alojamiento válido.";
+        if (location.origin !== previewOrigin) {
+          feedback.textContent = "Abre el enlace oficial de Preview para realizar la prueba.";
           return;
         }
-
-        const boton = bookingForm.querySelector('button[type="submit"]');
-        boton.disabled = true;
-        feedback.textContent = "Comprobando disponibilidad...";
-
+        const fieldsValid=[validateName(),validateDob(),validateEmail(),validatePhone()].every(Boolean);
+        if (!fieldsValid || !bookingForm.reportValidity()) {
+          feedback.textContent="Revisa los campos indicados en el formulario.";
+          bookingForm.reportValidity(); return;
+        }
+        const alojamiento = {treehouse:1,cabin:2}[accommodation.value];
+        const entrada=arrival.value, salida=departure.value;
+        const start=Date.parse(entrada), end=Date.parse(salida);
+        const nights=(end-start)/86400000;
+        const option=accommodation.selectedOptions[0];
+        const weekday=Number(option?.dataset.precioEntreSemana),weekend=Number(option?.dataset.precio);
+        if (!alojamiento || !Number.isInteger(nights) || nights<1 || nights>30 ||
+            !Number.isFinite(weekday) || weekday<=0 || !Number.isFinite(weekend) || weekend<=0) {
+          feedback.textContent="Selecciona un alojamiento y una estancia de 1 a 30 noches."; return;
+        }
+        const email=guestEmail.value.trim();
+        if(!/^[^\s@]+@example\.invalid$/i.test(email)) {
+          feedback.textContent="Usa un correo ficticio, por ejemplo cliente@example.invalid.";
+          guestEmail.focus(); return;
+        }
+        const [nombre,...apellido]=guestName.value.trim().split(/\s+/);
+        const payload={action:"test_booking",alojamiento,entrada,salida,huespedes:Number(guestCount.value),
+          nombre,apellido:apellido.join(" "),email,telefono:guestPhoneCode.value+phoneDigits(),dob:guestDob.value,
+          porcentaje:Number(bookingForm.querySelector('input[name="payment-percent"]:checked')?.value),
+          total:calculateStayPrice(start,end,weekday,weekend).total,
+          acepta_politicas:document.querySelector("#accept-booking-policy").checked,
+          acepta_privacidad:document.querySelector("#accept-data-policy").checked};
+        const fingerprint=JSON.stringify(payload);
+        if(!bookingRequest || bookingRequest.fingerprint!==fingerprint) bookingRequest={fingerprint,id:crypto.randomUUID()};
+        const boton=bookingForm.querySelector('button[type="submit"]');
+        bookingSubmitting=true; boton.disabled=true;
+        feedback.textContent="Registrando reserva de prueba...";
+        const result=document.querySelector("#test-booking-result");
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),15000);
         try {
-          const parametros = new URLSearchParams({
-            alojamiento_id: String(alojamientoId),
-            entrada: fechaEntrada,
-            salida: fechaSalida,
-          });
-
-          const respuesta = await fetch(`/api/validar-fechas?${parametros}`, {
-            cache: "no-store",
-          });
-
-          if (!respuesta.ok) {
-            throw new Error("No se pudo verificar la disponibilidad");
-          }
-
-          const resultado = await respuesta.json();
-
-          if (!resultado.disponible) {
-            feedback.textContent =
-              "Las fechas seleccionadas incluyen noches ocupadas. Elige otras fechas.";
+          const response=await fetch("/api/admin",{method:"POST",credentials:"same-origin",cache:"no-store",
+            headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,solicitud:bookingRequest.id}),signal:controller.signal});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok){
+            feedback.textContent=data.error||"No se pudo completar la prueba.";
+            if(response.status===401){
+              const link=document.createElement("a");link.href="/admin/";link.target="_blank";link.rel="noopener";link.textContent=" Iniciar sesión";
+              feedback.append(link);
+            }
+            if(data.code==="FECHAS_NO_DISPONIBLES") cargarDisponibilidad();
+            if(data.code==="TARIFA_ACTUALIZADA") cargarAlojamientos();
+            if(["RETENCION_VENCIDA","SOLICITUD_NO_ACTIVA","SOLICITUD_REUTILIZADA"].includes(data.code))bookingRequest=null;
             return;
           }
+          if(!data.prueba||data.estado!=="retenida"||!data.referencia||!Number.isFinite(Date.parse(data.retencion_hasta)))throw new Error("Respuesta inválida");
 
-          if (
-            accommodation.value !==
-              (alojamientoId === 1 ? "treehouse" : "cabin") ||
-            arrival.value !== fechaEntrada ||
-            departure.value !== fechaSalida
-          ) {
-            feedback.textContent =
-              "Las fechas cambiaron durante la consulta. Inténtalo nuevamente.";
-            return;
-          }
-        } catch (error) {
-          console.error(error);
-          feedback.textContent =
-            "No pudimos comprobar la disponibilidad. Inténtalo nuevamente.";
-          return;
-        } finally {
-          boton.disabled = false;
-        }
-
-        const name = document.querySelector("#guest-name").value.trim();
-        if (!name) {
-          document.querySelector("#guest-name").focus();
-          return;
-        }
-        const lines = [
-          "Hola, me gustaría solicitar una futura reserva en Mirador Arbolino.",
-          "Alojamiento: " +
-            (accommodation.value === "cabin" ? "La Cabaña" : "Casa del Árbol"),
-          "Llegada: " + formatDate(arrival.value),
-          "Salida: " + formatDate(departure.value),
-          "Huéspedes: " + guestCount.value,
-          "Nombre: " + name,
-          "Correo: " + document.querySelector("#guest-email").value.trim(),
-          "Teléfono: " + document.querySelector("#guest-phone").value.trim(),
-        ];
-        const notes = document.querySelector("#guest-notes").value.trim();
-        if (notes) lines.push("Comentarios: " + notes);
-        lines.push(
-          "Entiendo que la apertura, disponibilidad y tarifa están pendientes de confirmación.",
-        );
-        const link = document.createElement("a");
-        link.href =
-          "https://wa.me/573204988059?text=" +
-          encodeURIComponent(lines.join("\n"));
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "Continuar a WhatsApp";
-        link.className = "button";
-
-        feedback.replaceChildren(
-          "Fechas verificadas. La reserva todavía no está confirmada. ",
-          link,
-        );
+          feedback.textContent="";
+          saveCheckout({referencia:data.referencia,solicitud:bookingRequest.id});
+          checkoutState={...data,codigo:null,alojamiento,entrada,salida,huespedes:payload.huespedes,pagado:0,intento:null};
+          renderCheckout();openCheckoutModal();
+          await checkoutCall();
+          cargarDisponibilidad();
+        }catch(error){feedback.textContent="No pudimos verificar la solicitud. Reintenta con los mismos datos para evitar duplicados.";}
+        finally{clearTimeout(timeout);bookingSubmitting=false;boton.disabled=accommodation.disabled;}
       });
 
+      window.addEventListener("pageshow",()=>{if(!checkoutSession)restoreCheckout();});
       let calendarView = new Date(
         new Date().getFullYear(),
         new Date().getMonth(),
@@ -2991,7 +3732,20 @@
 
           if (solicitud !== solicitudActual) return;
 
-          reservasConfirmadas = datos.reservas;
+          if (!Array.isArray(datos.reservas)) throw new Error("Disponibilidad inválida");
+          let retenciones = [];
+          if (location.origin === previewOrigin) {
+            const prueba = await fetch(`/api/admin?action=test_calendar&alojamiento_id=${id}&mes=${mes}`, {cache:"no-store",credentials:"same-origin"});
+            if (prueba.ok) {
+              const datosPrueba = await prueba.json();
+              if (!Array.isArray(datosPrueba.reservas)) throw new Error("Retenciones inválidas");
+              retenciones = datosPrueba.reservas;
+            } else if (prueba.status !== 401) {
+              throw new Error("No se pudieron consultar retenciones de prueba");
+            }
+          }
+          if (solicitud !== solicitudActual) return;
+          reservasConfirmadas = [...datos.reservas, ...retenciones];
           disponibilidadCargada = true;
         } catch (error) {
           if (solicitud !== solicitudActual) return;
@@ -3000,6 +3754,11 @@
 
         renderCalendar();
       }
+      window.addEventListener("focus", () => { if (!accommodation.disabled && !bookingSubmitting) cargarDisponibilidad(); });
+      setInterval(() => {
+        if (document.visibilityState === "visible" && !accommodation.disabled && !bookingSubmitting &&
+            reservasConfirmadas.some(r => r.retencion_hasta && Date.parse(r.retencion_hasta) <= Date.now())) cargarDisponibilidad();
+      }, 5000);
       function selectCalendarDate(value) {
         arrival.setCustomValidity("");
         departure.setCustomValidity("");

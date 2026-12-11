@@ -71,12 +71,23 @@ export async function onRequestGet({ request, env }) {
       throw new Error("Respuesta inesperada de Supabase");
     }
 
+
+    const blocksUrl=new URL("/rest/v1/bloqueos",env.SUPABASE_URL);
+    blocksUrl.searchParams.set("select","fecha_inicio,fecha_fin");
+    blocksUrl.searchParams.set("alojamiento_id","eq."+alojamientoId);
+    blocksUrl.searchParams.set("activo","eq.true");
+    blocksUrl.searchParams.set("fecha_inicio","lt."+salida);
+    blocksUrl.searchParams.set("fecha_fin","gt."+entrada);
+    blocksUrl.searchParams.set("limit","1");
+    const blocksRes=await fetch(blocksUrl,{headers:{apikey:env.SUPABASE_SECRET_KEY,Accept:"application/json"}});
+    if(!blocksRes.ok)throw Error("Block availability unavailable");
+    const blocks=await blocksRes.json();if(!Array.isArray(blocks))throw Error("Invalid blocks");
     return Response.json(
       {
         alojamiento_id: alojamientoId,
         entrada,
         salida,
-        disponible: reservas.length === 0
+        disponible: reservas.length === 0 && blocks.length === 0
       },
       {
         headers: { "Cache-Control": "no-store" }
