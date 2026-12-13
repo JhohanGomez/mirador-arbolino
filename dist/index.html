@@ -2819,7 +2819,7 @@
               <div class="field">
                 <label for="invitation-code">Código de invitación</label>
                 <input type="text" id="invitation-code" name="invitationCode"
-                  placeholder="Opcional · Próximamente" maxlength="64" autocomplete="off"
+                  placeholder="Opcional" maxlength="64" autocomplete="off"
                   title="Los códigos de invitación aún no aplican descuentos." />
               </div>
             </div>
@@ -2839,8 +2839,8 @@
               </div>
             </fieldset>
             <label class="consent"><input type="checkbox" id="accept-booking-policy" name="acceptBookingPolicy" required /><span>He leído y acepto las <a href="#politicas">políticas de reserva, cancelación y devolución</a> previstas para la apertura.</span></label>
-            <label class="consent"><input type="checkbox" id="accept-data-policy" name="acceptDataPolicy" required /><span>Autorizo el <a href="#tratamiento-datos">tratamiento de mis datos personales</a> para gestionar mi solicitud de reserva y elaborar estadísticas anonimizadas para mejorar el servicio de Mirador Arbolino.</span></label>
-            <p class="form-note" style="margin-top:16px" id="booking-mode-note">Entorno de pruebas · No se realizará ningún cobro ni se bloquearán fechas reales. <a href="/admin/" target="_blank" rel="noopener" style="text-decoration:underline">Inicia sesión como administrador</a> y utiliza datos ficticios (correo @example.invalid).</p>
+            <label class="consent"><input type="checkbox" id="accept-data-policy" name="acceptDataPolicy" required /><span>Autorizo a Mirador Arbolino a recolectar, almacenar y tratar mis datos personales en Supabase y a copiar mis datos de contacto y reserva en una hoja privada de Google Sheets para gestionar mi reserva, contactarme y elaborar estadísticas anonimizadas. He leído el <a href="#tratamiento-datos">aviso de privacidad</a>.</span></label>
+            <p class="form-note" style="margin-top:16px" id="booking-mode-note">Al enviar la reserva recibirás una referencia. Quedará pendiente de confirmación, sin cobro ni bloqueo de fechas. Nos comunicaremos contigo para revisar la disponibilidad y la apertura.</p>
             <button class="button" type="submit">
               Reservar
               <svg
@@ -2866,8 +2866,7 @@
         <span class="eyebrow">Este es solo el comienzo</span>
         <h2>Tu próxima pausa<br />empieza con una conversación.</h2>
         <p>
-          Pregunta por el proyecto, los alojamientos y la futura apertura. Nos
-          encantará contarte más sobre Arbolino.
+          Usa WhatsApp para preguntas, inquietudes o solicitudes especiales. Registra tu reserva en el formulario de esta página.
         </p>
         <a class="button wa" href="https://wa.me/573204988059"
           >Escríbenos por WhatsApp
@@ -2900,7 +2899,7 @@
           <details>
             <summary>¿Cómo consulto por una futura reserva?</summary>
             <p>
-              Selecciona el alojamiento y las fechas, completa tus datos y elige la modalidad de pago. Una vez habilitados los pagos reales, recibirás la confirmación de la reserva por correo electrónico tras la aprobación del pago. Por ahora el checkout de esta versión es una simulación privada y no realiza cobros.
+              Selecciona el alojamiento y las fechas, completa tus datos y elige la modalidad de pago. Una vez habilitados los pagos reales, recibirás la confirmación de la reserva por correo electrónico tras la aprobación del pago. Por ahora registra la reserva exclusivamente en esta página y guarda la referencia. La solicitud queda pendiente, sin cobro ni bloqueo de fechas. WhatsApp es solo para preguntas, inquietudes y solicitudes especiales.
             </p>
           </details>
           <details>
@@ -2943,7 +2942,7 @@
               ¿Habrá reservas con disponibilidad en tiempo real?
             </summary>
             <p>
-              El calendario consulta la disponibilidad registrada en nuestra base de datos. Al habilitarse los pagos reales, las fechas se retendrán temporalmente durante el proceso de pago y la reserva se confirmará cuando este sea aprobado. En esta versión de prueba no se realizan cobros ni se bloquean fechas reales.
+              El calendario consulta la disponibilidad registrada en nuestra base de datos. Al habilitarse los pagos reales, las fechas se retendrán temporalmente durante el proceso de pago y la reserva se confirmará cuando este sea aprobado. Actualmente, las reservas pendientes no generan cobros ni bloquean fechas.
             </p>
           </details>
         </div>
@@ -2962,8 +2961,8 @@
         <div><span class="eyebrow">Privacidad</span><h2>Tratamiento de<br />datos personales</h2></div>
         <div>
           <details open><summary>Finalidad del tratamiento</summary><p>Mirador Arbolino utiliza los datos de contacto, fecha de nacimiento y estancia para atender solicitudes, comprobar la mayoría de edad declarada, identificar posibles registros duplicados, gestionar reservas y comunicarse con el huésped. También podrá utilizar información anonimizada para estadísticas de ocupación y mejora del servicio, sin identificar a los huéspedes. Esta autorización no incluye comunicaciones publicitarias.</p></details>
-          <details><summary>Cómo se gestionan tus datos</summary><p id="booking-data-note">En este entorno de pruebas, utiliza únicamente datos ficticios. La fecha de nacimiento se registra con acceso restringido y no se comparte por WhatsApp ni se publica en informes. Los datos se utilizarán únicamente para las finalidades informadas y se limitará su acceso a quienes lo necesiten para prestar el servicio.</p></details>
-          <details><summary>Tus derechos y contacto</summary><p>Puedes solicitar conocer, actualizar, rectificar o suprimir tus datos, consultar la autorización o solicitar su revocación cuando corresponda, mediante nuestro <a href="https://wa.me/573204988059">canal oficial de contacto</a>. Este aviso preliminar se completará con la identificación y los datos de contacto del responsable antes de habilitar reservas y pagos en línea.</p></details>
+          <details><summary>Cómo se gestionan tus datos</summary><p id="booking-data-note">Al enviar la reserva guardamos tus datos en Supabase junto con el texto, la versión y la fecha de tu autorización. Para la gestión de reservas podremos mantener en Google Sheets una copia privada de tus datos de contacto, estancia, consentimiento y movimientos de pago. La fecha de nacimiento se conserva en Supabase y no se copia en la hoja. Estos servicios pueden procesar información fuera de Colombia. Limitamos el acceso al personal autorizado y conservamos la información durante el tiempo necesario para gestionar la reserva y atender obligaciones legales.</p></details>
+          <details><summary>Tus derechos y contacto</summary><p>Puedes solicitar conocer, actualizar, rectificar o suprimir tus datos, consultar la autorización o solicitar su revocación cuando corresponda, mediante nuestro <a href="https://wa.me/573204988059">canal oficial de contacto</a>. Responsable del tratamiento: Mirador Arbolino. Domicilio pendiente de actualización. Contacto para consultas y reclamos: <a href="mailto:contacto@miradorarbolino.com">contacto@miradorarbolino.com</a> y +57 320 498 8059. Puedes pedir una copia de tu autorización y presentar una queja ante la Superintendencia de Industria y Comercio una vez agotado el trámite correspondiente.</p></details>
         </div>
       </section>
     </main>
@@ -3620,10 +3619,8 @@
         root.append(checkoutElement("p","Simulación privada. No se cobra dinero ni se envían correos. Los registros pertenecen exclusivamente a las tablas de prueba.","checkout-disclaimer"));checkoutDialog.scrollTop=scroll;
       }
       function restoreCheckout(){if(location.origin!==previewOrigin)return;try{const saved=JSON.parse(sessionStorage.getItem(checkoutKey)||"null");if(saved&&typeof saved.referencia==="string"&&typeof saved.solicitud==="string"){saveCheckout(saved);renderCheckout();openCheckoutModal();checkoutCall();}}catch{}}
-      if (location.origin !== previewOrigin) {
-        document.querySelector("#booking-mode-note").textContent = "Verifica las fechas y envía tu solicitud por WhatsApp. No se realizará ningún cobro ni se bloquearán fechas. Te confirmaremos disponibilidad y tarifa por mensaje.";
-        document.querySelector("#booking-data-note").textContent = "Al continuar a WhatsApp se prepara un mensaje con tu nombre, teléfono, correo y los datos de tu estancia. Puedes revisarlo antes de enviarlo. La fecha de nacimiento se usa para comprobar la mayoría de edad y no se incluye en el mensaje.";
-        bookingForm.querySelector('button[type="submit"]').firstChild.textContent = "Verificar disponibilidad ";
+      if (location.origin === previewOrigin) {
+        document.querySelector("#booking-mode-note").textContent="Simulación privada. Usa solo datos ficticios y correo @example.invalid.";
       }
       bookingForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -3646,107 +3643,9 @@
             !Number.isFinite(weekday) || weekday<=0 || !Number.isFinite(weekend) || weekend<=0) {
           feedback.textContent="Selecciona un alojamiento y una estancia de 1 a 30 noches."; return;
         }
-        if (location.origin !== previewOrigin) {
-        const idsAlojamiento = {
-          treehouse: 1,
-          cabin: 2,
-        };
-
-        const alojamientoId = idsAlojamiento[accommodation.value];
-        const fechaEntrada = arrival.value;
-        const fechaSalida = departure.value;
-        const feedback = document.querySelector("#booking-feedback");
-
-        if (!alojamientoId) {
-          feedback.textContent = "Selecciona un alojamiento válido.";
-          return;
-        }
-
-        const boton = bookingForm.querySelector('button[type="submit"]');
-        boton.disabled = true;
-        feedback.textContent = "Comprobando disponibilidad...";
-
-        try {
-          const parametros = new URLSearchParams({
-            alojamiento_id: String(alojamientoId),
-            entrada: fechaEntrada,
-            salida: fechaSalida,
-          });
-
-          const respuesta = await fetch(`/api/validar-fechas?${parametros}`, {
-            cache: "no-store",
-          });
-
-          if (!respuesta.ok) {
-            throw new Error("No se pudo verificar la disponibilidad");
-          }
-
-          const resultado = await respuesta.json();
-
-          if (!resultado.disponible) {
-            feedback.textContent =
-              "Las fechas seleccionadas incluyen noches ocupadas. Elige otras fechas.";
-            return;
-          }
-
-          if (
-            accommodation.value !==
-              (alojamientoId === 1 ? "treehouse" : "cabin") ||
-            arrival.value !== fechaEntrada ||
-            departure.value !== fechaSalida
-          ) {
-            feedback.textContent =
-              "Las fechas cambiaron durante la consulta. Inténtalo nuevamente.";
-            return;
-          }
-        } catch (error) {
-          console.error(error);
-          feedback.textContent =
-            "No pudimos comprobar la disponibilidad. Inténtalo nuevamente.";
-          return;
-        } finally {
-          boton.disabled = false;
-        }
-
-        const name = document.querySelector("#guest-name").value.trim();
-        if (!bookingForm.reportValidity() || !name) {
-          document.querySelector("#guest-name").focus();
-          return;
-        }
-        const lines = [
-          "Hola, me gustaría solicitar una futura reserva en Mirador Arbolino.",
-          "Alojamiento: " +
-            (accommodation.value === "cabin" ? "La Cabaña" : "Casa del Árbol"),
-          "Llegada: " + formatDate(arrival.value),
-          "Salida: " + formatDate(departure.value),
-          "Huéspedes: " + guestCount.value,
-          "Nombre: " + name,
-          "Correo: " + document.querySelector("#guest-email").value.trim(),
-          "Teléfono: " + guestPhoneCode.value + phoneDigits(),
-        ];
-        lines.push("Modalidad de pago solicitada: " + bookingForm.querySelector('input[name="payment-percent"]:checked').value + "%");
-        const invitation = document.querySelector("#invitation-code").value.trim();
-        if (invitation) lines.push("Código de invitación: " + invitation);
-        lines.push(
-          "Entiendo que la apertura, disponibilidad y tarifa están pendientes de confirmación.",
-        );
-        const link = document.createElement("a");
-        link.href =
-          "https://wa.me/573204988059?text=" +
-          encodeURIComponent(lines.join("\n"));
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "Continuar a WhatsApp";
-        link.className = "button";
-
-        feedback.replaceChildren(
-          "Fechas verificadas. La reserva todavía no está confirmada. ",
-          link,
-        );
-        return;
-        }
         const email=guestEmail.value.trim();
-        if(!/^[^\s@]+@example\.invalid$/i.test(email)) {
+        const testing=location.origin===previewOrigin;
+        if(testing && !/^[^\s@]+@example\.invalid$/i.test(email)) {
           feedback.textContent="Usa un correo ficticio, por ejemplo cliente@example.invalid.";
           guestEmail.focus(); return;
         }
@@ -3757,18 +3656,47 @@
           total:calculateStayPrice(start,end,weekday,weekend).total,
           acepta_politicas:document.querySelector("#accept-booking-policy").checked,
           acepta_privacidad:document.querySelector("#accept-data-policy").checked};
+        if(!testing){
+          delete payload.action;
+          payload.version="web-2026-12-13-v1";
+          payload.invitacion=document.querySelector("#invitation-code").value.trim();
+        }
         const fingerprint=JSON.stringify(payload);
         if(!bookingRequest || bookingRequest.fingerprint!==fingerprint) bookingRequest={fingerprint,id:crypto.randomUUID()};
         const boton=bookingForm.querySelector('button[type="submit"]');
         bookingSubmitting=true; boton.disabled=true;
-        feedback.textContent="Registrando reserva de prueba...";
+        feedback.textContent=testing?"Registrando reserva de prueba...":"Registrando tu reserva…";
         const result=document.querySelector("#test-booking-result");
         const controller=new AbortController();
         const timeout=setTimeout(()=>controller.abort(),15000);
         try {
-          const response=await fetch("/api/admin",{method:"POST",credentials:"same-origin",cache:"no-store",
+          const response=await fetch(testing?"/api/admin":"/api/reservas",{method:"POST",credentials:"same-origin",cache:"no-store",
             headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,solicitud:bookingRequest.id}),signal:controller.signal});
           const data=await response.json().catch(()=>({}));
+          if(!testing){
+            if(!response.ok || !data.referencia){
+              feedback.textContent=data.error||"No pudimos verificar el registro. Inténtalo nuevamente sin cambiar los datos.";
+              return;
+            }
+            const receipt=document.createElement("section");
+            receipt.className="form-note";receipt.setAttribute("role","status");
+            receipt.tabIndex=-1;
+            receipt.style.cssText="margin:18px 0;padding:20px;background:#edf2e8;color:#193a2c;overflow-wrap:anywhere;border-radius:12px";
+            const heading=document.createElement("strong");
+            heading.textContent="Reserva registrada · Pendiente de confirmación";
+            const detail=document.createElement("p");
+            detail.textContent=option.textContent+" · "+formatDate(entrada)+" – "+formatDate(salida);
+            const ref=document.createElement("p");
+            ref.textContent="Guarda tu referencia: "+data.referencia;
+            const info=document.createElement("p");
+            info.textContent="No se ha realizado ningún cobro ni se han bloqueado las fechas. Te contactaremos para confirmar disponibilidad.";
+            const again=document.createElement("button");
+            again.type="button";again.className="button";again.textContent="Hacer otra reserva";
+            again.onclick=()=>location.reload();
+            receipt.append(heading,detail,ref,info,again);
+            bookingForm.before(receipt);bookingForm.style.display="none";receipt.focus();
+            return;
+          }
           if(!response.ok){
             feedback.textContent=data.error||"No se pudo completar la prueba.";
             if(response.status===401){
