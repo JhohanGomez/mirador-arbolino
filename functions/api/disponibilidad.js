@@ -68,6 +68,18 @@ export async function onRequestGet({ request, env }) {
     }
 
     const reservas = await response.json();
+    if(!Array.isArray(reservas))throw Error("Invalid reservations");
+
+    const blocksUrl=new URL("/rest/v1/bloqueos",env.SUPABASE_URL);
+    blocksUrl.searchParams.set("select","fecha_inicio,fecha_fin");
+    blocksUrl.searchParams.set("alojamiento_id","eq."+alojamientoId);
+    blocksUrl.searchParams.set("activo","eq.true");
+    blocksUrl.searchParams.set("fecha_inicio","lt."+fin);
+    blocksUrl.searchParams.set("fecha_fin","gt."+inicio);
+    const blocksRes=await fetch(blocksUrl,{headers:{apikey:env.SUPABASE_SECRET_KEY,Accept:"application/json"}});
+    if(!blocksRes.ok)throw Error("Block availability unavailable");
+    const blocks=await blocksRes.json();if(!Array.isArray(blocks))throw Error("Invalid blocks");
+    reservas.push(...blocks.map(b=>({fecha_entrada:b.fecha_inicio,fecha_salida:b.fecha_fin})));
 
     return Response.json(
       {
