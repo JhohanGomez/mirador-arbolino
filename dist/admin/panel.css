@@ -1,0 +1,92 @@
+:root{--green:#214d3d;--cream:#edece6;--white:#fffefa;--muted:#647069;--line:#dfe3da}
+body{font:14px/1.5 "Avenir Next","Segoe UI",Arial,sans-serif;color:#202e27;background:var(--cream)}
+h1,h2,.metric strong{font-family:inherit;font-weight:600;letter-spacing:-.035em}
+h1{font-size:clamp(25px,2.4vw,36px);margin:0 0 3px}h2{font-size:18px}
+small{display:block;color:var(--muted);font-size:12px}
+button,input,select,textarea{border-radius:13px;font:inherit;color:inherit}
+button{transition:background .18s,box-shadow .18s,transform .18s;line-height:1.35}
+button:hover:not(:disabled){background:#e2ebe3}button:active{transform:scale(.98)}
+.primary,button.primary:hover:not(:disabled){color:white;background:var(--green);border:0;border-radius:22px;padding:12px 18px;font-weight:600;font-size:13px}
+button.primary:hover:not(:disabled){background:#30654f}
+#login{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 50% 37%,#183828a3,#071f18ed),url(/assets/nature.jpg) center/cover,#14291c;color:white;z-index:5}
+.access{text-align:center;width:min(350px,86vw);padding:30px 0}
+#tree,.signature img{display:block;margin:auto;filter:brightness(0) invert(1);object-fit:contain}
+.signature{display:block;font-size:10px;letter-spacing:5px;padding:14px 0 36px;text-decoration:none;color:white}.signature img{width:198px;margin-top:8px}
+#login-form label{display:block;text-align:left;font-size:13px;margin:0 0 19px}
+#login-form span{display:flex;align-items:center;gap:12px;border:1px solid #ffffff50;background:#ffffff12;backdrop-filter:blur(15px);border-radius:15px;height:52px;padding:0 12px 0 16px;margin-top:8px}
+#login-form input{background:none;min-width:0;border:none;color:white;width:100%;font-size:15px;outline:none}
+#login-form span:focus-within{border-color:white}
+#eye{background:none;border:none;color:white;display:flex;padding:7px}
+#login-form button[type=submit]{margin:9px 0 20px;width:100%;height:52px;background:#faf8ee;border:0;border-radius:15px;font-weight:600;color:#153a2a}
+#signin small{color:#ffffffce}
+#login svg,.tools svg,#logout svg,.summaryCard svg{stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px;flex-shrink:0}
+#status:not(:empty){position:relative;background:#fffefa;border-radius:15px;max-width:90%;width:max-content;padding:12px 18px}
+#login:not([hidden])+#status:not(:empty){position:fixed;top:3%;z-index:8;left:50%;transform:translateX(-50%);margin:0}
+.workspace{max-width:1640px;min-height:100dvh;padding:32px 4vw 45px 2.5vw;display:grid;grid-template-columns:64px minmax(0,1fr);gap:30px}
+.admin-sidebar{position:sticky;top:20px;align-self:start;display:block;padding:0;border:none;min-height:0;background:none;z-index:4}
+#mark{display:block;margin:0 auto 23px;object-fit:contain}
+.admin-sidebar nav{display:flex;flex-direction:column;align-items:center;gap:clamp(3px,1vh,10px);background:var(--white);padding:11px;margin:0;border-radius:34px;min-height:min(72vh,730px);box-shadow:0 5px 16px #30352d06}
+.admin-sidebar nav button{border:0;display:grid;place-items:center;background:transparent;width:42px;height:42px;padding:0;border-radius:50%;position:relative;flex:none}
+.admin-sidebar nav button svg{width:19px;height:19px;color:var(--green)}
+.admin-sidebar nav button[aria-current],.admin-sidebar nav button[aria-current]:hover{background:var(--green)}
+.admin-sidebar nav button[aria-current] svg{color:white}
+.admin-sidebar nav button span{position:absolute;left:48px;display:block;background:var(--green);color:white;white-space:nowrap;pointer-events:none;opacity:0;border-radius:10px;padding:9px 14px;transition:opacity .15s}
+.admin-sidebar nav button:is(:hover,:focus-visible) span{opacity:1}#logout{margin-top:auto}
+.content{padding:0;min-width:0}.heading{margin-bottom:26px;min-height:54px}.tools,.panelLine,.roomSwitch,#lookup,.shortcutLine{display:flex;align-items:center;gap:10px}.panelLine{justify-content:space-between}
+.tools button,#lookup,.roomSwitch,.homeToolbar input,.homeToolbar select{background:var(--white);border:0;border-radius:28px;font-size:13px;padding:11px}
+.tools button{width:43px;height:43px;display:grid;place-items:center}#lookup{padding:0;gap:0}
+#lookup input{background:none;border:0;width:150px;padding:6px 12px 6px 0}
+#account{font-weight:600;background:#d0dfce}
+#bell{position:relative}
+#bell[data-count]:not([data-count=""]):after{content:attr(data-count);position:absolute;right:-5px;top:-5px;color:white;background:#9c452a;border:2px solid var(--cream);border-radius:50%;font-size:11px;min-width:19px;line-height:19px}
+.homeToolbar,.shortcutLine{flex-wrap:wrap}
+.homeToolbar>.primary{margin:0}.roomSwitch{padding:4px;background:#e1e3da;gap:3px;flex-wrap:wrap;width:fit-content}
+.roomSwitch button{display:flex;align-items:center;gap:6px;background:none;border:0;padding:10px 13px;border-radius:24px}
+.roomSwitch button[aria-pressed=true]{background:var(--white);box-shadow:0 1px 5px #0001}
+.roomSwitch button:not(:first-child):before{content:"";height:11px;width:11px;border-radius:50%;background:var(--dot)}
+.homeCards,.homeSplit,.priceGrid{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.homeSplit{grid-template-columns:minmax(0,1.72fr) minmax(310px,1fr);margin-top:16px}
+.summaryCard,.panelBox,.metric,.rate-card,.special-rates,.dash-card,.export-panel,.cal-details,.list-filters,.tablewrap,.finance-balances,.cal-grid,.finance-search{border-radius:22px;border:none;background:var(--white);padding:22px;min-width:0;box-shadow:0 2px 6px #493b2903}
+.summaryCard{text-align:left}.summaryCard:hover:not(:disabled){transform:translateY(-3px);background:var(--white);box-shadow:0 5px 15px #172f2410}
+.summaryCard .panelLine{justify-content:flex-start;font-size:14px}
+.summaryCard .panelLine span:last-child{margin-left:auto;color:var(--muted);font-size:19px}
+.summaryCard svg{padding:8px;width:35px;height:35px;border-radius:50%;background:#dbe9dd}
+.summaryCard:nth-child(2) svg{background:#e6e3f2}.summaryCard:nth-child(3) svg{background:#dce9ec}.summaryCard:nth-child(4) svg{background:#f4e6cc}
+.summaryCard strong{display:block;letter-spacing:-1px;font-size:clamp(22px,2vw,33px);margin:16px 0 6px;overflow-wrap:anywhere}
+.panelBox h2,.panelDrawer h2,.special-rates-header h2{margin:0 0 9px}
+.homeChart{height:196px;display:flex;justify-content:space-around;align-items:flex-end;border-bottom:1px solid var(--line);margin:32px 0 28px;background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),#e6e9e3 calc(25% - 1px) 25%)}
+.homeBar{width:8%;height:100%;display:flex;align-items:end;justify-content:center;position:relative}
+.homeBar div{width:100%;border-radius:9px 9px 0 0;background:#c9daca;transform-origin:bottom}
+.homeBar .peak,.homeBar:is(:hover,:focus) div{background:#31604e}.homeBar small{position:absolute;top:104%;white-space:nowrap}
+.homeBar span{display:none;position:absolute;top:-25px;z-index:1;background:var(--green);color:white;padding:6px;border-radius:7px;font-size:12px}
+.homeBar:is(:hover,:focus) span{display:block}
+.homeRing{width:176px;height:176px;display:grid;place-items:center;margin:15px auto 20px;background:#e5ebe4;border-radius:50%}
+.homeRing div{width:126px;height:126px;border-radius:50%;background:var(--white);display:grid;align-content:center;text-align:center}.homeRing strong{font-size:18px;letter-spacing:-.7px;overflow-wrap:anywhere}
+.legendLine{margin-top:8px}.quickRow,.datum,.noticeEntry{width:100%;text-align:left;border:0;border-radius:9px;border-bottom:1px solid #eceee8;padding:13px 5px;font-size:13px;overflow-wrap:anywhere}.quickRow span:last-child{text-align:right}
+#toast{display:flex;position:fixed;z-index:10;bottom:24px;right:4vw;padding:9px;border-radius:20px;box-shadow:0 10px 40px #18342730;max-width:92vw}
+#toast button{background:transparent;color:inherit;text-align:left;border:0}#toast small{color:inherit;margin-top:4px}
+.noticeEntry{margin:13px 0;border-left:5px solid}
+.priceGrid{grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
+.rate-card .rate-fields{margin:20px 0}.rate-card input,.booking-form input,.booking-form select,.panelDrawer input,.list-filters input,.list-filters select,.export-panel select,.export-panel input,.cal-toolbar select{border-radius:12px;background:#f8f8f4;border:1px solid #dfe4dc;padding:11px;color:var(--green)}
+.rate-card input{font-size:18px;font-weight:600}.rate-card>button{margin:8px 8px 0 0}
+.shortcutLine button{background:#e8efe7;border:0;border-radius:20px;font-size:13px}.special-rates .tablewrap{box-shadow:none;padding:0}
+.tablewrap{overflow:auto;padding:8px 14px}table{background:transparent}table th{background:transparent;color:var(--muted)}td,th{border-color:#e8ebe4}
+.clickrow{cursor:pointer}.clickrow:hover td{background:#edf3e9}.notice,.muted,.rate-status{overflow-wrap:anywhere}.notice{border-radius:13px}
+.cal-grid{padding:15px}.cal-day{border-radius:10px}.cal-toolbar,.finance-header,.list-create{flex-wrap:wrap}
+dialog.booking-dialog{border:0;padding:26px;border-radius:24px;background:var(--white)}
+dialog.panelDrawer,dialog.reservation-details-dialog{position:fixed;inset:0;margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(470px,100%);max-width:100%;border-radius:24px 0 0 24px}
+.panelDrawer label{display:grid;gap:4px;margin:14px 0}.panelDrawer .datum strong{max-width:65%;text-align:right}.historyRow{border-bottom:1px solid var(--line);padding:10px 0}.historyRow .datum{border:0;padding:4px 0}
+@media(min-width:851px) and (max-height:680px){.admin-sidebar{top:6px}#mark{margin-bottom:6px;height:35px}.admin-sidebar nav button{height:35px;width:35px}.admin-sidebar nav{max-height:calc(100dvh - 55px);min-height:0;overflow-y:auto}}
+@media(max-width:1100px){.homeCards{grid-template-columns:repeat(2,minmax(0,1fr))}.homeSplit{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}.workspace{gap:17px}.summaryCard,.panelBox{padding:17px}}
+@media(max-width:850px){
+.workspace{display:block;padding:18px 14px 108px}.admin-sidebar{position:absolute;top:22px;left:14px}#mark{width:34px;height:36px;margin:0}
+.admin-sidebar nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);flex-direction:row;gap:3px;min-height:0;width:max-content;max-width:95vw;overflow:auto;padding:7px;box-shadow:0 2px 25px #0002}
+.admin-sidebar nav button{width:40px;height:40px}.admin-sidebar nav button span{display:none}#logout{margin:0}
+.heading{padding-left:44px;margin-bottom:18px;min-height:42px;flex-wrap:nowrap}h1{font-size:21px}.heading small{font-size:11px}.tools{gap:4px}.tools button{padding:6px;width:33px;height:33px}#lookup input{display:none}
+.homeSplit{grid-template-columns:100%}.homeCards,.homeSplit{gap:10px}.summaryCard{padding:13px}.summaryCard .panelLine{font-size:12px;gap:6px}.summaryCard svg{width:26px;height:26px;padding:5px}.summaryCard strong{font-size:20px}.summaryCard small{font-size:11px}.homeBar small{font-size:10px}.roomSwitch button{padding:9px;font-size:12px}.homeToolbar{justify-content:start;gap:7px}
+#toast{bottom:83px}.cal-grid{padding:6px}.priceGrid{gap:0}.rate-card,.special-rates{padding:15px}.tablewrap{padding:3px}.panelBox{padding:15px}
+}
+@media(max-width:470px){#refresh{display:none}.heading h1{font-size:19px;overflow-wrap:anywhere}.heading{gap:4px}.roomSwitch button{padding:8px 6px}.roomSwitch{gap:1px}.summaryCard .panelLine span:last-child{display:none}.homeToolbar .primary{padding:10px}.homeToolbar input,.homeToolbar select{max-width:48%}}
+@media(prefers-reduced-motion:no-preference){.homeBar div{animation:rise .55s both}.homeRing{animation:appear .6s both}.panelDrawer[open],.reservation-details-dialog[open]{animation:slidePanel .26s ease-out}@keyframes rise{from{transform:scaleY(0)}}@keyframes appear{from{opacity:0;transform:scale(.85)}}@keyframes slidePanel{from{transform:translateX(100%)}}}
+.cardArrow{display:block;width:10px;height:10px;border-top:1.6px solid;border-right:1.6px solid;position:relative;margin-right:3px}
+.cardArrow:after{content:"";position:absolute;top:0;right:0;width:13px;border-top:1.6px solid;transform-origin:right top;transform:rotate(-45deg)}

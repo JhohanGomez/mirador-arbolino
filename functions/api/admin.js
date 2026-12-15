@@ -440,6 +440,20 @@ async function exportData(request,env,body){
  return reply({tabla,columns,rows:result,description:def.description,origen:def.shared?"compartido":origen});
 }
 
+// Same administrator session and Preview scope as the client directory.
+async function clientHistory(request,env,token){
+  if(!previewAllowed(request))return reply({error:"Historial disponible solo en Preview."},403);
+  if(!await verify(env,token))return reply({error:"Inicia sesión nuevamente."},401);
+  const q=new URL(request.url).searchParams,id=Number(q.get("id")),origin=q.get("origen"),page=Number(q.get("pagina")||1);
+  if(!Number.isSafeInteger(id)||id<1||!["real","prueba"].includes(origin)||!Number.isSafeInteger(page)||page<1||page>100000)return reply({error:"Cliente o página inválidos."},400);
+  const url=new URL(origin==="real"?"/rest/v1/reservas":"/rest/v1/reservas_prueba",env.SUPABASE_URL);
+  url.search=new URLSearchParams({select:"id,alojamiento_id,fecha_entrada,fecha_salida,precio_total,estado,retencion_hasta",cliente_id:"eq."+id,order:"fecha_entrada.desc,id.desc",offset:String((page-1)*25),limit:"26"});
+  const res=await fetch(url,{headers:authHeaders(env,token)});
+  if(!res.ok)throw Error("No se pudo consultar el historial.");
+  const list=await res.json();
+  return reply({rows:list.slice(0,25).map(r=>({...r,codigo:exportSafeId(origin,r.id)})),more:list.length>25});
+}
+
 export async function onRequest({request,env}) {
   if(!config(env)) return reply({error:"Panel pendiente de configuración."},503);
   try {
@@ -479,6 +493,7 @@ export async function onRequest({request,env}) {
     }
     if(request.method!=="GET") return reply({error:"Método no permitido."},405,{Allow:"GET, POST"});
     const token=tokenFrom(request);
+    if(new URL(request.url).searchParams.get("action")==="client_history") return await clientHistory(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="dashboard") return await dashboardQuery(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="finance_list") return await financeList(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="admin_calendar") return await adminCalendar(request,env,token);

@@ -4,15 +4,15 @@ let data=null,tab="resumen",generation=0;
 const money=v=>v==null?"—":new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(Number(v));
 function el(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=String(text);if(cls)node.className=cls;return node;}
 async function request(body,query=""){const options={cache:"no-store",credentials:"same-origin"};if(body){options.method="POST";options.headers={"Content-Type":"application/json"};options.body=JSON.stringify(body)}const res=await fetch("/api/admin"+query,options);const payload=await res.json().catch(()=>({error:"No se pudo conectar con el panel."}));if(!res.ok){const e=new Error(payload.error||"Error de conexión");e.status=res.status;throw e;}return payload;}
-function loggedOut(){generation++;document.querySelectorAll("dialog.booking-dialog").forEach(d=>d.remove());data=null;listFilters={reservas:defaultFilters(),clientes:defaultFilters()};financeFilters={pagos:{buscar:"",pagina:1},reembolsos:{buscar:"",pagina:1},reservas:{buscar:"",pagina:1}};dashFilters=null;if(typeof resetExports==="function")resetExports();$("view").replaceChildren();$("dashboard").hidden=true;$("logout").hidden=true;$("login").hidden=false;}
-async function load(){const current=++generation;$("refresh").disabled=true;$("status").textContent="";try{const next=await request();if(current!==generation)return;data=next;$("login").hidden=true;$("dashboard").hidden=false;$("logout").hidden=false;render();}catch(e){if(current!==generation)return;loggedOut();if(e.status!==401)$("status").textContent=e.message;}finally{$("refresh").disabled=false;}}
-$("login-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button");button.disabled=true;$("status").textContent="";try{await request({action:"login",email:$("email").value,password:$("password").value});$("password").value="";await load();}catch(e){$("status").textContent=e.message;}finally{$("password").value="";button.disabled=false;}});
+function loggedOut(){generation++;resetPanel();document.querySelectorAll("dialog.booking-dialog").forEach(d=>d.remove());data=null;listFilters={reservas:defaultFilters(),clientes:defaultFilters()};financeFilters={pagos:{buscar:"",pagina:1},reembolsos:{buscar:"",pagina:1},reservas:{buscar:"",pagina:1}};dashFilters=null;if(typeof resetExports==="function")resetExports();$("view").replaceChildren();$("dashboard").hidden=true;$("logout").hidden=true;$("login").hidden=false;}
+async function load(transition=false){const current=++generation;$("refresh").disabled=true;$("status").textContent="";try{const next=await request();if(current!==generation)return;data=next;await enterPanel(transition===true,current);}catch(e){if(current!==generation)return;loggedOut();if(e.status!==401)$("status").textContent=e.message;}finally{$("refresh").disabled=false;}}
+$("login-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;$("status").textContent="";try{await request({action:"login",email:$("email").value,password:$("password").value});$("password").value="";await load(true);}catch(e){$("status").textContent=e.message;}finally{$("password").value="";button.disabled=false;}});
 $("logout").addEventListener("click",async()=>{try{await request({action:"logout"});loggedOut();$("status").textContent="";}catch(e){loggedOut();$("status").textContent="No se pudo confirmar el cierre de sesión en el servidor. Inténtalo nuevamente.";}});$("refresh").addEventListener("click",load);
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render();}));
 function table(parent,columns,rows){const wrap=el("div",null,"tablewrap"),t=el("table"),head=el("thead"),tr=el("tr");columns.forEach(c=>tr.append(el("th",c)));head.append(tr);t.append(head);const body=el("tbody");if(!rows.length){const r=el("tr"),c=el("td","Sin registros");c.colSpan=columns.length;r.append(c);body.append(r);}else rows.forEach(row=>{const r=el("tr");row.forEach(v=>{const cell=el("td");if(v instanceof Node)cell.append(v);else cell.textContent=v??"—";r.append(cell);});body.append(r);});t.append(body);wrap.append(t);parent.append(wrap);}
 function countText(x){return x.total==null?String(x.rows.length)+" visibles":String(x.total);}
 function note(parent,x){parent.append(el("p","Se muestran hasta 100 registros recientes. Total: "+countText(x)+".","muted"));}
-function render(){if(!data)return;const v=$("view");v.replaceChildren();const titles={resumen:"Resumen",reservas:"Reservas",clientes:"Clientes",alojamientos:"Alojamientos y tarifas",calendario:"Calendario",pagos:"Pagos",reembolsos:"Reembolsos",dashboards:"Dashboards",exportaciones:"Exportación de datos"};$("page-title").textContent=titles[tab];document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});const a=data.alojamientos,r=data.reservas,c=data.clientes;const names=new Map(a.rows.map(x=>[x.id,x.nombre]));const reservationRows=r.rows.map(x=>["#"+(x.codigo||x.id),accommodationBadge(x.alojamiento_id),x.fecha_entrada,x.fecha_salida,x.huespedes,money(x.precio_total),x.estado]);if(tab==="resumen"){const cards=el("div",null,"cards");[["Alojamientos",countText(a)],["Reservas",countText(r)],["Clientes",countText(c)]].forEach(([title,n])=>{const m=el("div",null,"metric");m.append(el("span",title,"muted"),el("strong",n));cards.append(m);});v.append(cards,el("h2","Reservas registradas"));table(v,["Referencia","Alojamiento","Llegada","Salida","Huéspedes","Total","Estado"],reservationRows.slice(0,5));v.append(el("p","Consulta Pagos y Reembolsos para revisar movimientos simulados. Una reserva confirmada no acredita dinero recibido.","muted"));}else if(tab==="reservas"||tab==="clientes"){renderAdminList(v,tab);}else if(tab==="calendario"){renderCalendarAdmin(v);}else if(tab==="exportaciones"){renderExports(v);}else if(tab==="dashboards"){renderDashboard(v);}else if(tab==="pagos"||tab==="reembolsos"){renderFinance(v,tab);}else{renderRates(v,a);}}
+function render(){if(!data)return;const v=$("view");v.replaceChildren();const titles={resumen:"Resumen",reservas:"Reservas",clientes:"Clientes",alojamientos:"Alojamientos y tarifas",calendario:"Calendario",pagos:"Pagos",reembolsos:"Reembolsos",dashboards:"Dashboards",exportaciones:"Exportación de datos"};$("page-title").textContent=titles[tab];document.querySelectorAll("[data-tab]").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});const a=data.alojamientos;panelHeading();if(tab==="resumen"){return renderHome(v);}else if(tab==="reservas"||tab==="clientes"){renderAdminList(v,tab);}else if(tab==="calendario"){renderCalendarAdmin(v);}else if(tab==="exportaciones"){renderExports(v);}else if(tab==="dashboards"){renderDashboard(v);}else if(tab==="pagos"||tab==="reembolsos"){renderFinance(v,tab);}else{renderRates(v,a);}}
 
 
 
@@ -33,7 +33,7 @@ function renderFinance(v,type){
   const f=financeFilters[type];
   financeQuery(type,f.pagina,f.buscar).then(result=>{
     if(!body.isConnected||tab!==type)return;
-    body.replaceChildren();financeCards(body,result.resumen,type);if(type==="reembolsos"&&Number(result.resumen.reembolsos_urgentes)>0)body.append(el("p",result.resumen.reembolsos_urgentes+" reembolsos pendientes requieren atención: vencidos o con 3 días o menos.","refund-alert"));
+    body.replaceChildren();financeCards(body,result.resumen,type);if(type==="reembolsos")body.append(el("p","La campana muestra los reembolsos pendientes que vencen en 5 días o menos.","muted"));
     const toolbar=el("div",null,"finance-header"),title=el("h2",type==="pagos"?"Movimientos de pago":"Movimientos de reembolso");
     toolbar.append(title,financeButton(type==="pagos"?"+ Registrar pago simulado":"+ Registrar reembolso simulado",()=>openFinanceEditor(type==="pagos"?"pago":"reembolso",null),"primary"),financeButton("Exportar resultados",()=>openFilteredExport(type)));body.append(toolbar);
     financeTable(body,type,result);
@@ -62,7 +62,7 @@ function paymentFilters(parent,result,callback){
  form.addEventListener("submit",e=>{e.preventDefault();if(controls.desde.value&&controls.hasta.value&&controls.hasta.value<controls.desde.value){msg.textContent="La fecha final no puede ser anterior a la inicial.";return;}for(const [k,i] of Object.entries(controls))f[k]=i.value.trim();f.pagina=1;callback();});parent.append(form);
  return ()=>{const pager=el("div",null,"list-pager"),prev=financeButton("Anterior",()=>{f.pagina--;callback();}),next=financeButton("Siguiente",()=>{f.pagina++;callback();});prev.disabled=f.pagina<=1;next.disabled=f.pagina*25>=result.total;pager.append(prev,el("span","Página "+f.pagina+" · "+result.total+" registros","muted"),next);parent.append(pager);};
 }
-function refundDeadline(r){if(r.estado!=="pendiente")return el("span","—","muted");const days=Number(r.dias_restantes);if(r.dias_restantes==null||!Number.isFinite(days))return el("span","Sin fecha","muted");const badge=el("span",days<0?"Vencido · "+Math.abs(days)+" d":days===0?"Vence hoy":days+" d restantes","refund-deadline"+(days<=3?" urgent":""));badge.title="Fecha límite: "+dateDisplay(r.vence_el);return badge;}
+function refundDeadline(r){if(r.estado!=="pendiente")return el("span","—","muted");const days=Number(r.dias_restantes);if(r.dias_restantes==null||!Number.isFinite(days))return el("span","Sin fecha","muted");const badge=el("span",days<0?"Vencido · "+Math.abs(days)+" d":days===0?"Vence hoy":days+" d restantes","refund-deadline"+(days<=5?" urgent":""));badge.title="Fecha límite: "+dateDisplay(r.vence_el);return badge;}
 function financeTable(parent,type,result){
   const finish=financeSearch(parent,type,result,render);
   if(type==="pagos")table(parent,["Pago ID","Reserva","Cliente","Alojamiento","Método","Importe","Estado","Registro","Acciones"],result.rows.map(r=>{
@@ -172,7 +172,7 @@ function renderAdminList(v,type){
       const names=new Map(data.alojamientos.rows.map(x=>[x.id,x.nombre]));
       if(type==="clientes"){
         area.classList.add("client-list");
-        table(area,["Client ID","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro","Reservas","Acciones"],rows.map(x=>{const action=el("div",null,"row-action");clientActions(action,x,()=>load());return ["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro),Number.isSafeInteger(x.reservas_asociadas)?x.reservas_asociadas:"—",action];}));
+        table(area,["ID cliente","Nombre completo","Fecha de nacimiento","Correo","Teléfono","Registro","Reservas","Acciones"],rows.map(x=>{const action=el("div",null,"row-action");clientActions(action,x,()=>load());return ["#"+(x.codigo||x.id),[x.nombre,x.apellido].filter(Boolean).join(" "),dateDisplay(x.fecha_de_nacimiento),x.email,x.telefono,dateDisplay(x.fecha_registro),Number.isSafeInteger(x.reservas_asociadas)?x.reservas_asociadas:"—",action];}));
       }else{
         area.classList.add("reservation-list");
         table(area,["Reserva / ref.","Cliente","Teléfono","Aloj.","Llegada","Salida","Huésp.","Total","Estado","Acciones"],rows.map(x=>{
@@ -184,6 +184,7 @@ function renderAdminList(v,type){
           return [ref,[x.nombre,x.apellido].filter(Boolean).join(" ")||"—",x.telefono,accommodationBadge(x.alojamiento_id),dateDisplay(x.fecha_entrada),dateDisplay(x.fecha_salida),x.huespedes,money(x.precio_total),stateCell,action];
         }));
       }
+      area.querySelectorAll("tbody tr").forEach((tr,i)=>{if(!rows[i])return;tr.classList.add("clickrow");tr.addEventListener("click",e=>{if(!e.target.closest("button,a,input")&&!window.getSelection().toString())type==="clientes"?clientProfile(rows[i],()=>load()):openReservationDetails(rows[i]);});});
       const pager=el("div",null,"list-pager"),prev=el("button","← Anterior"),next=el("button","Siguiente →");prev.type=next.type="button";prev.disabled=filters.pagina<=1;next.disabled=filters.pagina>=pages;
       prev.addEventListener("click",()=>{listFilters[type].pagina=filters.pagina-1;loadPage();});
       next.addEventListener("click",()=>{listFilters[type].pagina=filters.pagina+1;loadPage();});
@@ -202,7 +203,7 @@ function renderSpecialRates(v,a){
   const section=el("section",null,"special-rates"),header=el("div",null,"special-rates-header"),add=el("button","+ Agregar tarifa especial","primary");
   add.type="button";add.addEventListener("click",()=>openSpecialRate(null));header.append(el("h2","Tarifas especiales"),add);
   section.append(header,el("p","Estas tarifas prevalecen durante las noches seleccionadas. Al finalizar se aplican los precios habituales. Las reservas existentes conservan su importe.","muted"));
-  const rates=data.tarifas_especiales;
+  specialShortcuts(section);const rates=data.tarifas_especiales?.filter(x=>!panelRoom||String(x.alojamiento_id)===panelRoom);
   if(!Array.isArray(rates)){section.append(el("p","No se pudieron cargar las tarifas especiales.","muted"));v.append(section);return;}
   table(section,["Nombre","Alojamiento","Desde","Hasta (incl.)","COP / noche","Acciones"],rates.map(r=>{
     const action=el("div",null,"row-action"),edit=iconButton("edit","Editar","edit-action");
@@ -211,7 +212,7 @@ function renderSpecialRates(v,a){
   }));
   v.append(section);
 }
-function openSpecialRate(r){
+function openSpecialRate(r,preset){
   if(document.querySelector("dialog.booking-dialog"))return;
   const d=el("dialog",null,"booking-dialog"),form=el("form",null,"booking-form"),fields=el("div",null,"booking-fields"),msg=el("p",null,"rate-status");msg.setAttribute("role","status");
   function field(label,control){const l=el("label",label);l.append(control);fields.append(l);return control;}
@@ -221,6 +222,7 @@ function openSpecialRate(r){
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const start=input("Desde (incluido)","date",r?.fecha_inicio>=today?r.fecha_inicio:today),end=input("Hasta (incluido)","date",r?.fecha_fin||today);start.min=end.min=today;
   const price=input("Precio por noche · COP","number",r?.precio_noche);price.min="1";price.max="1000000000";price.step="1";
+  if(preset){name.value=preset.title;start.value=preset.start;end.value=preset.end;}if(!r&&panelRoom)acc.value=panelRoom;
   const actions=el("div",null,"booking-actions"),close=el("button","Cerrar"),save=el("button","Guardar tarifa especial","primary");close.type="button";save.type="submit";close.addEventListener("click",()=>d.close());actions.append(close,save);
   form.append(el("h2",r?"Editar tarifa especial":"Agregar tarifa especial"),el("p","La fecha final también recibe la tarifa especial. Los importes de reservas anteriores no cambian.","muted"),fields,msg,actions);
   const id=r?.id||crypto.randomUUID();let busy=false,remove=null;
@@ -264,9 +266,12 @@ function accommodationPicker(item){
  panel.append(el("p","El color se aplica al panel y los gráficos.","muted"));picker.append(trigger,panel,message);setColor();return picker;
 }
 function renderRates(v,a){
+  v.append(roomPicker());
   v.append(financeButton("Exportar alojamientos y tarifas",()=>openDatasetExport(["alojamientos","tarifas_especiales"])));
   v.append(el("p","Las tarifas se guardan en la base de datos compartida. Los cambios afectan el catálogo de reservas, incluso en Production. Las reservas existentes conservan sus importes.","notice"));
+  const rateGrid=el("div",null,"priceGrid");v.append(rateGrid);
   for(const item of a.rows){
+    if(panelRoom&&String(item.id)!==panelRoom)continue;
     const card=el("form",null,"rate-card"),heading=el("h2",item.nombre);heading.classList.add("accommodation-heading");heading.append(accommodationPicker(item));
     const grid=el("div",null,"rate-fields"),result=el("p",null,"muted"),status=el("p",null,"rate-status");status.setAttribute("role","status");
     function field(label,value){const l=el("label",label),i=el("input");i.type="number";i.min="1";i.max="1000000000";i.step="1";i.required=true;i.value=String(value??"");l.append(i);grid.append(l);return i;}
@@ -288,7 +293,7 @@ function renderRates(v,a){
         status.textContent="Tarifas guardadas correctamente.";status.className="rate-status ok";
       }catch(e){if(e.status===401){loggedOut();$("status").textContent=e.message;}else{status.textContent=e.message;status.className="rate-status error";}}
       finally{save.disabled=wd.disabled=we.disabled=false;}
-    });v.append(card);
+    });card.append(financeButton("Cotizar estancia",()=>pricePreview(item)));rateGrid.append(card);
   }
   renderSpecialRates(v,a);
 }
@@ -305,8 +310,8 @@ function iconButton(kind,label,cls){
 
 
 function clientActions(parent,r,refresh){
-  const edit=iconButton("edit","Editar","edit-action");
-  edit.addEventListener("click",()=>openClientEditor(r,refresh));
+  const edit=iconButton("detail","Ver cliente","detail-action");
+  edit.addEventListener("click",()=>clientProfile(r,refresh));
   parent.append(edit);
 }
 function openClientEditor(r,refresh){
@@ -363,6 +368,7 @@ function openReservationDetails(r){
   const accommodation=data?.alojamientos?.rows.find(x=>x.id===r.alojamiento_id);
   function item(label,value){const cell=el("div");const dd=el("dd");if(value instanceof Node)dd.append(value);else dd.textContent=value==null||value===""?"—":String(value);cell.append(el("dt",label),dd);grid.append(cell);}
   section.append(el("h2","Reserva #"+(r.codigo||r.id)),el("p",reservationStateLabel(reservationState(r)),"muted"));
+  if(r.cliente_id)item("ID cliente",r.cliente_codigo||((r.origen==="real"?"A-":"B-")+r.cliente_id));
   item("Cliente",[r.nombre,r.apellido].filter(Boolean).join(" "));
   item("Alojamiento",accommodationBadge(r.alojamiento_id));
   item("Fecha de nacimiento",dateDisplay(r.fecha_de_nacimiento));
@@ -634,7 +640,6 @@ function renderCalendarAdmin(v){
   }).catch(e=>{if(current!==calGeneration||!area.isConnected)return;if(e.status===401){loggedOut();$("status").textContent=e.message;}else area.textContent=e.message;});
 }
 setInterval(()=>{if(data&&tab==="calendario"&&document.visibilityState==="visible"&&!document.querySelector("dialog[open]"))render();},60000);
-load();
 
 /* Dashboard: server aggregates; native accessible SVG charts, no external scripts. */
 let dashFilters=null;
