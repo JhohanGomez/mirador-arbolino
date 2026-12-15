@@ -17,12 +17,18 @@ function cookie(token,seconds) {
 function authHeaders(env,token) {
   return {apikey:env.SUPABASE_PUBLISHABLE_KEY, ...(token?{Authorization:"Bearer "+token}:{}), "Content-Type":"application/json"};
 }
-async function verify(env,token) {
+async function verify(env,token,profile=null) {
   if(!token) return false;
   const response=await fetch(new URL("/auth/v1/user",env.SUPABASE_URL),{headers:authHeaders(env,token)});
   if(!response.ok) return false;
   const user=await response.json();
-  return user.id===env.ARBOLINO_ADMIN_USER_ID;
+  if(user.id!==env.ARBOLINO_ADMIN_USER_ID)return false;
+  if(profile){
+    const name=user.user_metadata?.full_name;
+    profile.name=typeof name==="string"?name.trim().slice(0,80):"";
+    profile.email=user.email||"";
+  }
+  return true;
 }
 async function rows(env,token,table,select,order) {
   const url=new URL("/rest/v1/"+table,env.SUPABASE_URL);
@@ -498,7 +504,8 @@ export async function onRequest({request,env}) {
     if(new URL(request.url).searchParams.get("action")==="finance_list") return await financeList(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="admin_calendar") return await adminCalendar(request,env,token);
     if(new URL(request.url).searchParams.get("action")==="test_calendar") return await previewCalendar(request,env,token);
-    if(!await verify(env,token)) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});
+    const profile={};
+    if(!await verify(env,token,profile)) return reply({error:"Inicia sesión con una cuenta autorizada."},401,{"Set-Cookie":cookie("",0)});
     // Fixed table and column lists; no arbitrary queries or mutations from the browser.
     const [alojamientos,reservas,clientes]=await Promise.all([
       rows(env,token,"alojamientos","id,nombre,capacidad,precio_noche,precio_noche_entre_semana,color_admin","id.asc"),
@@ -507,8 +514,8 @@ export async function onRequest({request,env}) {
     ]);
     if(previewAllowed(request)){
       const [r,c]=await Promise.all([unifiedQuery(env,token,{p_tipo:"reservas",p_buscar:"",p_mes:null,p_estado:null,p_alojamiento:null,p_pagina:1}),unifiedQuery(env,token,{p_tipo:"clientes",p_buscar:"",p_mes:null,p_estado:null,p_alojamiento:null,p_pagina:1})]);
-      return reply({alojamientos,reservas:r,clientes:c,tarifas_especiales:await specialRates(env,token)});
+      return reply({profile,alojamientos,reservas:r,clientes:c,tarifas_especiales:await specialRates(env,token)});
     }
-    return reply({alojamientos,reservas,clientes});
+    return reply({profile,alojamientos,reservas,clientes});
   } catch {return reply({error:"No se pudo completar la solicitud. Intenta nuevamente."},502);}
 }

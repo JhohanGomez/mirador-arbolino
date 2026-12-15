@@ -7,7 +7,7 @@ const previewEnabled=()=>Array.isArray(data?.tarifas_especiales);
 const labelRoom=id=>data.alojamientos.rows.find(a=>String(a.id)===String(id))?.nombre||"Alojamiento";
 function navigate(key){tab=key;render();window.scrollTo(0,0)}
 function resetPanel(){
- ready=false;tab="resumen";panelRoom="";homeMonth=colombiaDate().slice(0,7);originFilter="prueba";alerts=[];alertSeq++;homeSeq++;lastNotice="";
+ $("account").textContent="MA";$("account").setAttribute("aria-label","Mi cuenta");$("page-title").textContent="";ready=false;tab="resumen";panelRoom="";homeMonth=colombiaDate().slice(0,7);originFilter="prueba";alerts=[];alertSeq++;homeSeq++;lastNotice="";
  $("bell").removeAttribute("data-count");$("toast").hidden=true;$("toast").replaceChildren();$("lookup").reset();
  $("dashboard").inert=false;$("login").inert=false;
  for(const id of ["login","tree","signin","dashboard"]){$(id).getAnimations().forEach(x=>x.cancel());$(id).removeAttribute("style")}
@@ -15,7 +15,10 @@ function resetPanel(){
 }
 function panelHeading(){
  $("today").textContent=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",dateStyle:"full"}).format(new Date());
- $("page-title").textContent=tab==="resumen"?"¡Bienvenido!":$("page-title").textContent;
+ const name=data.profile?.name||"";
+ $("account").textContent=name?name.split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase():"MA";
+ $("account").setAttribute("aria-label",name?"Mi cuenta · "+name:"Mi cuenta");
+ $("page-title").textContent=tab==="resumen"?(name?"¡Bienvenido, "+name+"!":"¡Bienvenido!"):$("page-title").textContent;
  $("view").dataset.screen=tab;
  if(!noMotion()&&ready)$("view").animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],{duration:235,easing:"ease-out"});
 }
@@ -272,7 +275,7 @@ async function checkRefunds(){
 $("bell").onclick=openNotifications;
 $("account").onclick=()=>{
  const d=drawer("Administración");if(!d)return;
- d.body.append(el("p","Mirador Arbolino"),financeButton("Cerrar sesión",()=>{d.exit();$("logout").click()},"primary"))
+ d.body.append(pair("Nombre",data.profile?.name||"Administración"),pair("Correo",data.profile?.email),el("p","Mirador Arbolino"),financeButton("Cerrar sesión",()=>{d.exit();$("logout").click()},"primary"))
 };
 $("eye").onclick=()=>{const p=$("password");p.type=p.type==="password"?"text":"password";$("eye").setAttribute("aria-label",p.type==="text"?"Ocultar contraseña":"Mostrar contraseña")};
 $("lookup").onsubmit=e=>{e.preventDefault();listFilters.reservas={...defaultFilters(),buscar:$("lookup").querySelector("input").value.trim()};navigate("reservas")};
