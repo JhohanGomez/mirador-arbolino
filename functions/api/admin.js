@@ -22,7 +22,8 @@ async function verify(env,token,profile=null) {
   const response=await fetch(new URL("/auth/v1/user",env.SUPABASE_URL),{headers:authHeaders(env,token)});
   if(!response.ok) return false;
   const user=await response.json();
-  if(user.id!==env.ARBOLINO_ADMIN_USER_ID)return false;
+  // Only immutable Supabase Auth IDs authorized by the database policies.
+  if(user.id!==env.ARBOLINO_ADMIN_USER_ID && user.id!=="fbf01db6-ed44-4c53-ba17-2274777b30e8")return false;
   if(profile){
     const name=user.user_metadata?.full_name;
     profile.name=typeof name==="string"?name.trim().slice(0,80):"";
